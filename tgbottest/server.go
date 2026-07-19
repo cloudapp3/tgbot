@@ -13,7 +13,6 @@ import (
 	"net/url"
 	"strings"
 	"sync"
-	"sync/atomic"
 )
 
 // ErrClosed is returned when a response is queued after the server is closed.
@@ -77,7 +76,6 @@ type Server struct {
 	responses []queuedResponse
 	requests  []Request
 	closeOnce sync.Once
-	active    atomic.Int64
 }
 
 // NewServer starts a fake Telegram Bot API server.
@@ -158,18 +156,16 @@ func (server *Server) Close() {
 		server.closed = true
 		httpServer := server.httpServer
 		server.mu.Unlock()
-		if httpServer != nil && server.active.Load() > 0 {
-			httpServer.CloseClientConnections()
-		}
 		if httpServer != nil {
+			// Interrupt active body reads and prevent late connections from
+			// becoming active before httptest.Server waits for them.
+			_ = httpServer.Config.Close()
 			httpServer.Close()
 		}
 	})
 }
 
 func (server *Server) serveHTTP(writer http.ResponseWriter, request *http.Request) {
-	server.active.Add(1)
-	defer server.active.Add(-1)
 	server.mu.Lock()
 	closed := server.closed
 	server.mu.Unlock()

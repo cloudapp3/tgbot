@@ -4465,7 +4465,7 @@ func WithRequestBodyLimit(int64) Option
 layout Envelope struct {OK bool `json:"ok"`; Result any `json:"result,omitempty"`; ErrorCode int `json:"error_code,omitempty"`; Description string `json:"description,omitempty"`; Parameters any `json:"parameters,omitempty"`}
 layout File struct {FileName string; ContentType string; Size int64}
 layout Request struct {Method string; HTTPMethod string; ContentType string; JSON map[string]any; Fields map[string]string; Files map[string]File; DecodeError string}
-layout Server struct {_ *net/http/httptest.Server; _ string; _ *net/http.Client; _ int64; _ sync.Mutex; _ bool; _ []queuedResponse; _ []Request; _ sync.Once; _ sync/atomic.Int64}
+layout Server struct {_ *net/http/httptest.Server; _ string; _ *net/http.Client; _ int64; _ sync.Mutex; _ bool; _ []queuedResponse; _ []Request; _ sync.Once}
 method (*Server) Client() *net/http.Client
 method (*Server) Close()
 method (*Server) Enqueue(int, Envelope) error
