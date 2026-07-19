@@ -37,6 +37,7 @@ type Bot struct {
 	client           *http.Client
 	customHTTPClient bool
 	debug            bool
+	request          requestConfig
 }
 
 // APIResponse is the Telegram Bot API response envelope.
@@ -60,6 +61,7 @@ type APIError struct {
 	Code       int
 	Message    string
 	RetryAfter int
+	Parameters *ResponseParameters
 }
 
 func (value *APIError) Error() string {
@@ -141,6 +143,7 @@ func NewBot(token string, opts ...BotOption) (*Bot, error) {
 		bot.client = &http.Client{}
 		bot.customHTTPClient = false
 	}
+	bot.configureRequestLogger()
 	return bot, nil
 }
 
@@ -156,116 +159,6 @@ func (bot *Bot) Do(ctx context.Context, method string, params any) (json.RawMess
 // Call sends a Telegram method call and decodes the result into result.
 func (bot *Bot) Call(ctx context.Context, method string, params any, result any) error {
 	return bot.call(ctx, method, params, result)
-}
-
-func (bot *Bot) call(ctx context.Context, method string, params any, result any) error {
-	if bot == nil {
-		return fmt.Errorf("telegram bot client is nil")
-	}
-	if strings.TrimSpace(bot.token) == "" {
-		return fmt.Errorf("telegram bot token is empty")
-	}
-	methodName := strings.TrimSpace(method)
-	if methodName == "" {
-		return fmt.Errorf("telegram method is empty")
-	}
-	if ctx == nil {
-		ctx = context.Background()
-	}
-
-	httpMethod := http.MethodPost
-	var (
-		body        *botRequestBody
-		contentType string
-	)
-	if isNilValue(params) {
-		httpMethod = http.MethodGet
-	} else {
-		encoded, err := encodeBotRequestBody(params)
-		if err != nil {
-			return err
-		}
-		body = encoded
-		contentType = encoded.contentType
-	}
-
-	ctx, cancel := bot.withDefaultRequestTimeout(ctx, methodName, params, body != nil && body.multipart != nil)
-	defer cancel()
-
-	requestURL := fmt.Sprintf("%s/bot%s/%s", bot.apiURL, bot.token, methodName)
-	var bodyReader io.Reader
-	if body != nil {
-		bodyReader = body.reader
-	}
-	request, err := http.NewRequestWithContext(ctx, httpMethod, requestURL, bodyReader)
-	if err != nil {
-		if body != nil {
-			_ = body.finish()
-		}
-		return fmt.Errorf("build telegram request: %w", err)
-	}
-	if httpMethod == http.MethodPost {
-		if strings.TrimSpace(contentType) == "" {
-			contentType = "application/json"
-		}
-		request.Header.Set("Content-Type", contentType)
-	}
-
-	response, requestErr := bot.client.Do(request)
-	var bodyErr error
-	if body != nil {
-		bodyErr = body.finish()
-	}
-	if meaningfulMultipartError(bodyErr, ctx) {
-		if response != nil && response.Body != nil {
-			_ = response.Body.Close()
-		}
-		return fmt.Errorf("stream telegram multipart request: %w", bodyErr)
-	}
-	if requestErr != nil {
-		return fmt.Errorf("send telegram request: %w", requestErr)
-	}
-	defer response.Body.Close()
-
-	responseBody, err := io.ReadAll(io.LimitReader(response.Body, defaultBotResponseBodySize))
-	if err != nil {
-		return fmt.Errorf("read telegram response: %w", err)
-	}
-
-	var envelope APIResponse
-	if len(responseBody) > 0 {
-		_ = json.Unmarshal(responseBody, &envelope)
-	}
-
-	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return buildBotAPIError(response.StatusCode, envelope, responseBody)
-	}
-	if len(responseBody) == 0 {
-		if bot.debug {
-			fmt.Printf("tg debug: %s returned empty body\n", methodName)
-		}
-		return nil
-	}
-
-	if err := json.Unmarshal(responseBody, &envelope); err != nil {
-		return fmt.Errorf("decode telegram envelope: %w", err)
-	}
-	if !envelope.OK {
-		return buildBotAPIError(response.StatusCode, envelope, responseBody)
-	}
-	if result == nil || len(envelope.Result) == 0 {
-		return nil
-	}
-	if handled, err := decodeIntoKnownUnionResult(result, envelope.Result); handled {
-		if err != nil {
-			return fmt.Errorf("decode telegram union result for %s: %w", methodName, err)
-		}
-		return nil
-	}
-	if err := json.Unmarshal(envelope.Result, result); err != nil {
-		return fmt.Errorf("decode telegram result for %s: %w", methodName, err)
-	}
-	return nil
 }
 
 func (bot *Bot) withDefaultRequestTimeout(ctx context.Context, method string, params any, upload bool) (context.Context, context.CancelFunc) {
@@ -370,6 +263,34 @@ type botRequestBody struct {
 	multipart   *multipartRequestBody
 }
 
+type botRequestPlan struct {
+	hasBody    bool
+	upload     bool
+	replayable bool
+	jsonBody   []byte
+	payload    map[string]any
+	uploads    []botUploadPart
+}
+
+func (plan *botRequestPlan) newBody() *botRequestBody {
+	if plan == nil || !plan.hasBody {
+		return nil
+	}
+	if !plan.upload {
+		return &botRequestBody{
+			reader:      bytes.NewReader(plan.jsonBody),
+			contentType: "application/json",
+		}
+	}
+
+	multipartBody, contentType := buildMultipartBody(plan.payload, plan.uploads)
+	return &botRequestBody{
+		reader:      multipartBody.reader,
+		contentType: contentType,
+		multipart:   multipartBody,
+	}
+}
+
 func (body *botRequestBody) finish() error {
 	if body == nil || body.multipart == nil {
 		return nil
@@ -411,6 +332,20 @@ func meaningfulMultipartError(err error, ctx context.Context) bool {
 }
 
 func encodeBotRequestBody(params any) (*botRequestBody, error) {
+	plan, err := buildBotRequestPlan(params)
+	if err != nil {
+		return nil, err
+	}
+	return plan.newBody(), nil
+}
+
+func buildBotRequestPlan(params any) (*botRequestPlan, error) {
+	plan := &botRequestPlan{replayable: true}
+	if isNilValue(params) {
+		return plan, nil
+	}
+	plan.hasBody = true
+
 	payload, uploads, ok, err := buildPayloadFromParams(params)
 	if err != nil {
 		return nil, err
@@ -424,10 +359,8 @@ func encodeBotRequestBody(params any) (*botRequestBody, error) {
 		if len(encoded) == 0 {
 			encoded = []byte("{}")
 		}
-		return &botRequestBody{
-			reader:      bytes.NewReader(encoded),
-			contentType: "application/json",
-		}, nil
+		plan.jsonBody = encoded
+		return plan, nil
 	}
 
 	if len(uploads) == 0 {
@@ -438,18 +371,20 @@ func encodeBotRequestBody(params any) (*botRequestBody, error) {
 		if len(encoded) == 0 {
 			encoded = []byte("{}")
 		}
-		return &botRequestBody{
-			reader:      bytes.NewReader(encoded),
-			contentType: "application/json",
-		}, nil
+		plan.jsonBody = encoded
+		return plan, nil
 	}
 
-	multipartBody, contentType := buildMultipartBody(payload, uploads)
-	return &botRequestBody{
-		reader:      multipartBody.reader,
-		contentType: contentType,
-		multipart:   multipartBody,
-	}, nil
+	plan.upload = true
+	plan.payload = payload
+	plan.uploads = uploads
+	for _, upload := range uploads {
+		if upload.reader != nil {
+			plan.replayable = false
+			break
+		}
+	}
+	return plan, nil
 }
 
 func buildPayloadFromParams(params any) (map[string]any, []botUploadPart, bool, error) {
@@ -845,9 +780,10 @@ func buildBotAPIError(statusCode int, envelope APIResponse, rawBody []byte) erro
 		StatusCode: statusCode,
 		Code:       envelope.ErrorCode,
 		Message:    message,
+		Parameters: envelope.Parameters,
 	}
-	if envelope.Parameters != nil {
-		apiErr.RetryAfter = envelope.Parameters.RetryAfter
+	if apiErr.Parameters != nil {
+		apiErr.RetryAfter = apiErr.Parameters.RetryAfter
 	}
 	return apiErr
 }

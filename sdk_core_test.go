@@ -2,6 +2,7 @@ package tgbot
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"mime"
@@ -27,6 +28,103 @@ func okTelegramResponse() *http.Response {
 		StatusCode: http.StatusOK,
 		Header:     make(http.Header),
 		Body:       io.NopCloser(strings.NewReader(`{"ok":true,"result":true}`)),
+	}
+}
+
+func TestAPIResponseParametersJSON(t *testing.T) {
+	var response APIResponse
+	if err := json.Unmarshal([]byte(`{
+		"ok": false,
+		"error_code": 429,
+		"description": "retry after migration",
+		"parameters": {"migrate_to_chat_id": -1001234567890, "retry_after": 17}
+	}`), &response); err != nil {
+		t.Fatalf("Unmarshal() error = %v", err)
+	}
+
+	if response.Parameters == nil {
+		t.Fatal("Parameters = nil")
+	}
+	if got, want := response.Parameters.MigrateToChatID, int64(-1001234567890); got != want {
+		t.Fatalf("MigrateToChatID = %d, want %d", got, want)
+	}
+	if got, want := response.Parameters.RetryAfter, 17; got != want {
+		t.Fatalf("RetryAfter = %d, want %d", got, want)
+	}
+}
+
+func TestBotAPIErrorsPreserveResponseParameters(t *testing.T) {
+	tests := []struct {
+		name           string
+		statusCode     int
+		body           string
+		wantCode       int
+		wantMessage    string
+		wantMigrateID  int64
+		wantRetryAfter int
+		wantRateLimit  bool
+	}{
+		{
+			name:           "HTTP error response",
+			statusCode:     http.StatusTooManyRequests,
+			body:           `{"ok":false,"error_code":429,"description":"too many requests","parameters":{"migrate_to_chat_id":-1001234567890,"retry_after":23}}`,
+			wantCode:       http.StatusTooManyRequests,
+			wantMessage:    "too many requests",
+			wantMigrateID:  -1001234567890,
+			wantRetryAfter: 23,
+			wantRateLimit:  true,
+		},
+		{
+			name:           "unsuccessful API envelope",
+			statusCode:     http.StatusOK,
+			body:           `{"ok":false,"error_code":400,"description":"group migrated","parameters":{"migrate_to_chat_id":-1009876543210,"retry_after":7}}`,
+			wantCode:       http.StatusBadRequest,
+			wantMessage:    "group migrated",
+			wantMigrateID:  -1009876543210,
+			wantRetryAfter: 7,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			bot := newDefaultBotWithTransport(t, roundTripFunc(func(*http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: test.statusCode,
+					Header:     make(http.Header),
+					Body:       io.NopCloser(strings.NewReader(test.body)),
+				}, nil
+			}))
+
+			err := bot.Call(context.Background(), "sendMessage", nil, nil)
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) {
+				t.Fatalf("Call() error = %v, want *APIError", err)
+			}
+			if got, want := apiErr.StatusCode, test.statusCode; got != want {
+				t.Errorf("StatusCode = %d, want %d", got, want)
+			}
+			if got, want := apiErr.Code, test.wantCode; got != want {
+				t.Errorf("Code = %d, want %d", got, want)
+			}
+			if got, want := apiErr.Message, test.wantMessage; got != want {
+				t.Errorf("Message = %q, want %q", got, want)
+			}
+			if apiErr.Parameters == nil {
+				t.Fatal("Parameters = nil")
+			}
+			if got, want := apiErr.Parameters.MigrateToChatID, test.wantMigrateID; got != want {
+				t.Errorf("Parameters.MigrateToChatID = %d, want %d", got, want)
+			}
+			if got, want := apiErr.Parameters.RetryAfter, test.wantRetryAfter; got != want {
+				t.Errorf("Parameters.RetryAfter = %d, want %d", got, want)
+			}
+			if got, want := apiErr.RetryAfter, test.wantRetryAfter; got != want {
+				t.Errorf("RetryAfter = %d, want %d", got, want)
+			}
+			if got := IsTooManyRequests(err); got != test.wantRateLimit {
+				t.Errorf("IsTooManyRequests() = %t, want %t", got, test.wantRateLimit)
+			}
+		})
 	}
 }
 

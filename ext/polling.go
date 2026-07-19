@@ -3,9 +3,12 @@ package ext
 import (
 	"context"
 	"fmt"
+	"time"
 
 	tg "github.com/cloudapp3/tgbot"
 )
+
+const defaultPollingShutdownTimeout = 5 * time.Second
 
 // PollingOption configures Application.RunPolling.
 type PollingOption = tg.UpdatePollerOption
@@ -22,7 +25,8 @@ func WithPollingAllowedUpdates(updateTypes ...UpdateType) PollingOption {
 	return tg.WithPollerAllowedUpdates(rootTypes...)
 }
 
-// WithPollingNonBlockingDispatch enables non-blocking dispatch for Application.RunPolling.
+// WithPollingNonBlockingDispatch allows the root poller to drop local updates
+// instead of waiting when its downstream channel is full.
 func WithPollingNonBlockingDispatch() PollingOption {
 	return tg.WithPollerNonBlockingDispatch()
 }
@@ -43,10 +47,22 @@ func (app *Application) RunPolling(ctx context.Context, opts ...PollingOption) e
 	if err != nil {
 		return err
 	}
-	defer poller.Stop()
+	dispatcher, err := NewDispatcher(app)
+	if err != nil {
+		poller.Stop()
+		return err
+	}
+	defer func() {
+		poller.Stop()
+		// The run context may already be canceled; give workers a bounded drain window.
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), defaultPollingShutdownTimeout)
+		defer cancel()
+		_ = dispatcher.Shutdown(shutdownCtx)
+	}()
 
 	updatesCh := poller.Updates()
 	errorsCh := poller.Errors()
+	continueOnError := app.shouldContinueOnError()
 	for updatesCh != nil || errorsCh != nil {
 		select {
 		case <-ctx.Done():
@@ -60,7 +76,7 @@ func (app *Application) RunPolling(ctx context.Context, opts ...PollingOption) e
 				continue
 			}
 			app.reportError(ctx, nil, err)
-			if !app.shouldContinueOnError() {
+			if !continueOnError {
 				return err
 			}
 		case update, ok := <-updatesCh:
@@ -68,7 +84,20 @@ func (app *Application) RunPolling(ctx context.Context, opts ...PollingOption) e
 				updatesCh = nil
 				continue
 			}
-			if err := app.ProcessUpdate(ctx, WrapUpdate(update)); err != nil && !app.shouldContinueOnError() {
+			wrapped := WrapUpdate(update)
+			if continueOnError {
+				if err := dispatcher.enqueueAttached(ctx, wrapped); err != nil {
+					if ctx.Err() != nil {
+						return nil
+					}
+					return err
+				}
+				continue
+			}
+			if err := dispatcher.Dispatch(ctx, wrapped); err != nil {
+				if ctx.Err() != nil {
+					return nil
+				}
 				return err
 			}
 		}

@@ -12,6 +12,22 @@ import (
 type Context struct {
 	Bot    *tg.Bot
 	Update *Update
+
+	propagationStopped bool
+}
+
+// StopPropagation prevents later handler groups from processing this update.
+// The currently running handler and its middleware are allowed to finish.
+func (ctx *Context) StopPropagation() {
+	if ctx == nil {
+		return
+	}
+	ctx.propagationStopped = true
+}
+
+// PropagationStopped reports whether later handler groups should be skipped.
+func (ctx *Context) PropagationStopped() bool {
+	return ctx != nil && ctx.propagationStopped
 }
 
 // UpdateType returns the concrete update type.
@@ -46,6 +62,9 @@ type Handler interface {
 
 // HandlerFunc is an adapter for handler callbacks.
 type HandlerFunc func(context.Context, *Context) error
+
+// Middleware wraps a handler callback.
+type Middleware func(HandlerFunc) HandlerFunc
 
 type handlerAdapter struct {
 	match func(*Context) bool
