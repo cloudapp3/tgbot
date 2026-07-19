@@ -7,6 +7,8 @@
 
 [English](../../README.md) | [简体中文](./README.zh-CN.md) | [Español](./README.es.md) | [日本語](./README.ja.md)
 
+**Documentación Web (English / 中文):** https://tgbot.bestcheapvps.org
+
 Un SDK ligero y fuertemente tipado de Telegram Bot API para Go, sin dependencias de ejecución de terceros.
 
 `tgbot` es un SDK open source de Go para construir bots de Telegram con abstracciones limpias, cobertura completa de Bot API, decodificación tipada de unions, soporte para webhooks y long polling listo para producción.
@@ -17,12 +19,11 @@ Un SDK ligero y fuertemente tipado de Telegram Bot API para Go, sin dependencias
 - Decodificación tipada de unions para campos y resultados polimórficos de Telegram
 - Cero dependencias de runtime de terceros; solo usa la biblioteca estándar
 - Helpers de subida de archivos para `file_id`, URL, ruta local e `io.Reader`
-- Long polling asíncrono con suscripciones basadas en channels, `Unsubscribe()` y despacho no bloqueante opcional
-- Capa de enrutamiento estilo PTB en `ext` para:
-  - `Application`
-  - `Handler`
-  - `Filter`
-  - webhook `http.Handler`
+- Reintentos opt-in con `retry_after` de Telegram y telemetría segura
+- Long polling asíncrono con despacho de aplicación acotado
+- Grupos de rutas, middleware, prioridades, filtros y control de propagación en `ext`
+- Workers fijos, cola acotada, backpressure y apagado explícito
+- Helpers de prueba de biblioteca estándar en `tgutil` y `tgbottest`
 
 ## Inicio Rápido
 
@@ -57,6 +58,14 @@ func main() {
 ```bash
 go get github.com/cloudapp3/tgbot
 ```
+
+## Gobierno de solicitudes y despacho acotado
+
+Cada solicitud se ejecuta una sola vez por defecto. Los reintentos solo se activan con `WithRetryPolicy`, ya que repetir un método con efectos laterales puede duplicar la operación. `RequestObserver` y los logs estructurados no exponen el token, la URL, los parámetros ni el body; las subidas desde un `InputFile.Reader` arbitrario nunca se reintentan.
+
+`ext.Dispatcher` usa workers fijos y una cola acotada. Un webhook puede usar `AckAfterProcess`, o `AckAfterEnqueue` con un dispatcher gestionado explícitamente; una cola llena o cerrada responde `503`. Consulta [`ext/README.md`](../../ext/README.md) para los ejemplos completos.
+
+`tgutil` aporta constructores comunes y `tgbottest.NewServer` un servidor Telegram API local y seguro para concurrencia.
 
 ## Enrutamiento Webhook (`ext`)
 
@@ -102,6 +111,8 @@ func main() {
 }
 ```
 
+El `WebhookHandler` anterior sigue siendo síncrono. Para concurrencia acotada, grupos, middleware o ACK tras encolar, usa `WebhookHandlerWithOptions` y un `Dispatcher` con ciclo de vida explícito.
+
 ## Ejemplos
 
 - `examples/quickstart`
@@ -115,8 +126,11 @@ func main() {
 Este SDK se verifica contra la documentación oficial de Telegram Bot API en `https://core.telegram.org/bots/api`.
 A fecha de `2026-07-19`, la versión oficial más reciente en esa página es `Bot API 10.2`, publicada el `14 de julio de 2026`.
 
+[`api/telegram-bot-api.json`](../../api/telegram-bot-api.json) fija de forma legible por máquinas la ruta del snapshot, versión, fechas y hashes SHA-256 comprimido y descomprimido.
+
 ```bash
-python3 scripts/verify_telegram_bot_api_coverage.py
+./scripts/check_generated.sh
+go run ./cmd/apicheck
 ```
 
 ## Sincronizar definiciones del SDK
@@ -141,7 +155,11 @@ Archivos principales:
 
 ```bash
 go test ./...
+go test -race ./...
 go vet ./...
+python3 -m unittest discover -s scripts -p '*_test.py' -v
+./scripts/check_generated.sh
+go run ./cmd/apicheck
 ```
 
 ## Licencia

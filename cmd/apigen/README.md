@@ -21,3 +21,19 @@ Key files:
 - `sdk_types.go`
 - `sdk_methods.go`
 - `sdk_unions.go`
+
+The bundled source snapshot is described by the machine-readable
+`api/telegram-bot-api.json` manifest. Validate the snapshot identity and the
+generated SDK with:
+
+```bash
+./scripts/check_generated.sh
+```
+
+Public Go API changes are checked separately. After intentionally changing the
+exported API, review the diff and refresh its baseline with:
+
+```bash
+go run ./cmd/apicheck -update
+go run ./cmd/apicheck
+```

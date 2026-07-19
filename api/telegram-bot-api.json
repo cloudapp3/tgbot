@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "telegram_bot_api": {
+    "version": "10.2",
+    "release_date": "2026-07-14",
+    "source_url": "https://core.telegram.org/bots/api"
+  },
+  "snapshot": {
+    "path": "cmd/apigen/testdata/telegram_bot_api_10.2.html.gz",
+    "fetched_date": "2026-07-19",
+    "compressed_sha256": "6ed11add2eaf364de16cdb312fc08ac076b664810814aaec58cc51c15dd82604",
+    "content_sha256": "72e4cb3d906baa19133631cfc3a1341454ade9c3beedf6fd59fb4d87fb3732cc"
+  }
+}

@@ -7,6 +7,8 @@
 
 [English](./README.md) | [简体中文](./docs/readme/README.zh-CN.md) | [Español](./docs/readme/README.es.md) | [日本語](./docs/readme/README.ja.md)
 
+**Web documentation:** https://tgbot.bestcheapvps.org
+
 A lightweight, strongly typed Telegram Bot API SDK for Go with zero third-party runtime dependencies.
 
 `tgbot` is an open-source Go SDK for building Telegram bots with clean abstractions, full Bot API coverage, typed union decoding, webhook support, and production-friendly long polling.
@@ -17,12 +19,11 @@ A lightweight, strongly typed Telegram Bot API SDK for Go with zero third-party 
 - Strongly typed union decoding for polymorphic Telegram fields and results
 - Zero third-party runtime dependencies (standard library only)
 - File upload helpers for `file_id`, URL, local path, and `io.Reader`
-- Async long polling with channel-based subscriptions, `Unsubscribe()`, and optional non-blocking dispatch
-- PTB-style routing layer in `ext` for:
-  - `Application`
-  - `Handler`
-  - `Filter`
-  - webhook `http.Handler`
+- Opt-in retries with bounded backoff, Telegram `retry_after`, and safe request telemetry
+- Async long polling with channel subscriptions and bounded application dispatch
+- PTB-style routing groups, middleware, priorities, filters, and propagation control in `ext`
+- Fixed-size dispatcher workers with queue backpressure and explicit shutdown
+- Standard-library test helpers in `tgutil` and `tgbottest`
 
 ## Quick Start
 
@@ -57,6 +58,32 @@ func main() {
 ```bash
 go get github.com/cloudapp3/tgbot
 ```
+
+## Request Governance
+
+Requests are attempted exactly once by default. Retries are explicit because a
+lost response from a side-effecting Telegram method can make a retry duplicate
+the operation.
+
+```go
+bot, err := tgbot.NewBot(
+    "<BOT_TOKEN>",
+    tgbot.WithRetryPolicy(tgbot.ExponentialRetryPolicy{
+        MaxAttempts:  3,
+        InitialDelay: 200 * time.Millisecond,
+        MaxDelay:     5 * time.Second,
+        Jitter:       0.2,
+    }),
+    tgbot.WithRequestObserver(func(event tgbot.RequestEvent) {
+        log.Printf("method=%s attempt=%d status=%d api_code=%d duration=%s err=%v",
+            event.Method, event.Attempt, event.StatusCode, event.APIErrorCode, event.Duration, event.Err)
+    }),
+)
+```
+
+Observer and debug logger events exclude the bot token, request URL, parameters,
+and body. Arbitrary `InputFile.Reader` uploads are never retried; JSON, file ID,
+URL, and local-path requests can be rebuilt for another attempt.
 
 ## Webhook Routing (`ext`)
 
@@ -102,6 +129,16 @@ func main() {
 }
 ```
 
+For bounded concurrent processing or enqueue-first webhook acknowledgement, use
+an explicitly owned `ext.Dispatcher`. Queue saturation and closed dispatchers
+return `503` in `AckAfterEnqueue` mode. See [`ext/README.md`](./ext/README.md).
+
+## Test Helpers
+
+- `tgutil` provides small message, upload, button, and keyboard constructors.
+- `tgbottest.NewServer` provides a concurrency-safe fake Telegram API with FIFO
+  responses and isolated JSON/multipart request snapshots.
+
 ## Examples
 
 - `examples/quickstart`
@@ -115,8 +152,13 @@ func main() {
 This SDK is verified against the official Telegram Bot API documentation at `https://core.telegram.org/bots/api`.
 As of `2026-07-19`, the latest official release on that page is `Bot API 10.2`, published on `July 14, 2026`.
 
+The machine-readable [`api/telegram-bot-api.json`](./api/telegram-bot-api.json)
+pins the source snapshot path, release identity, fetch date, and compressed and
+decompressed SHA-256 digests.
+
 ```bash
-python3 scripts/verify_telegram_bot_api_coverage.py
+./scripts/check_generated.sh
+go run ./cmd/apicheck
 ```
 
 ## Sync SDK Definitions
@@ -141,7 +183,11 @@ Key files:
 
 ```bash
 go test ./...
+go test -race ./...
 go vet ./...
+python3 -m unittest discover -s scripts -p '*_test.py' -v
+./scripts/check_generated.sh
+go run ./cmd/apicheck
 ```
 
 ## License

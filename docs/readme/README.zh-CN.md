@@ -7,6 +7,8 @@
 
 [English](../../README.md) | [简体中文](./README.zh-CN.md) | [Español](./README.es.md) | [日本語](./README.ja.md)
 
+**Web 文档：** https://tgbot.bestcheapvps.org/zh/
+
 轻量、强类型、零运行时依赖的 Go Telegram Bot API SDK。
 
 `tgbot` 是一个开源 Go SDK，用于构建 Telegram Bot，提供简洁抽象、完整的 Bot API 覆盖、强类型 union 解码、Webhook 支持，以及适合生产环境的长轮询能力。
@@ -17,12 +19,11 @@
 - 为 Telegram 多态字段和结果提供强类型 union 解码
 - 运行时零第三方依赖，仅使用标准库
 - 提供文件上传辅助能力，支持 `file_id`、URL、本地路径和 `io.Reader`
-- 提供基于 channel 的异步长轮询，支持 `Unsubscribe()` 和可选的非阻塞分发
-- 在 `ext` 中提供类似 PTB 的路由层，用于：
-  - `Application`
-  - `Handler`
-  - `Filter`
-  - webhook `http.Handler`
+- 提供显式启用的重试、Telegram `retry_after` 处理与安全请求观测
+- 提供基于 channel 的异步长轮询和有界应用分发
+- 在 `ext` 中提供类似 PTB 的路由组、中间件、优先级、过滤器与传播控制
+- 固定数量 worker、有界队列、回压与显式 shutdown
+- 提供仅依赖标准库的 `tgutil` 与 `tgbottest` 测试辅助包
 
 ## 快速开始
 
@@ -57,6 +58,14 @@ func main() {
 ```bash
 go get github.com/cloudapp3/tgbot
 ```
+
+## 请求治理与有界分发
+
+请求默认只执行一次。只有配置 `WithRetryPolicy` 后才会重试，因为对有副作用的方法重试可能造成重复操作。`RequestObserver` 与结构化 debug 日志不会暴露 bot token、请求 URL、参数或 body；任意 `InputFile.Reader` 上传不会重试。
+
+`ext.Dispatcher` 提供固定 worker 和有界队列。Webhook 可使用 `AckAfterProcess` 同步确认，或在显式持有 dispatcher 时使用 `AckAfterEnqueue` 入队后确认；队列已满或 dispatcher 已关闭时返回 `503`。完整示例见 [`ext/README.md`](../../ext/README.md)。
+
+`tgutil` 提供常用消息、文件与键盘构造器，`tgbottest.NewServer` 提供并发安全的本地 Telegram API 测试服务器。
 
 ## Webhook 路由（`ext`）
 
@@ -102,6 +111,8 @@ func main() {
 }
 ```
 
+上面的 `WebhookHandler` 保持同步处理。需要有界并发、路由组、中间件或入队即 ACK 时，请使用 `WebhookHandlerWithOptions` 和显式拥有的 `Dispatcher`。
+
 ## 示例
 
 - `examples/quickstart`
@@ -115,8 +126,11 @@ func main() {
 此 SDK 会对照官方 Telegram Bot API 文档进行校验：`https://core.telegram.org/bots/api`。
 截至 `2026-07-19`，该页面上的最新官方版本为 `Bot API 10.2`，发布日期为 `2026-07-14`。
 
+机器可读的 [`api/telegram-bot-api.json`](../../api/telegram-bot-api.json) 会固定快照路径、版本、日期以及压缩前后的 SHA-256。
+
 ```bash
-python3 scripts/verify_telegram_bot_api_coverage.py
+./scripts/check_generated.sh
+go run ./cmd/apicheck
 ```
 
 ## 同步 SDK 定义
@@ -141,7 +155,11 @@ go run ./cmd/apigen -html /tmp/telegram_bot_api.html
 
 ```bash
 go test ./...
+go test -race ./...
 go vet ./...
+python3 -m unittest discover -s scripts -p '*_test.py' -v
+./scripts/check_generated.sh
+go run ./cmd/apicheck
 ```
 
 ## 许可证

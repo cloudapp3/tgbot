@@ -1,0 +1,98 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semver tag to create after verification (for example, v0.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.26"
+      - name: Record verified commit
+        id: commit
+        run: echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - name: Test
+        run: go test ./...
+      - name: Race test
+        run: go test -race ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Formatting
+        run: test -z "$(gofmt -l .)"
+      - name: Generated SDK and API contracts are current
+        run: ./scripts/check_generated.sh
+      - name: Public API compatibility
+        run: go run ./cmd/apicheck
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.verify.outputs.commit }}
+      - name: Validate release input
+        id: validate
+        env:
+          COMMIT: ${{ needs.verify.outputs.commit }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "invalid release version: $VERSION" >&2
+            exit 1
+          fi
+          if [[ ! -f "docs/releases/$VERSION.md" ]]; then
+            echo "missing release notes: docs/releases/$VERSION.md" >&2
+            exit 1
+          fi
+          if git rev-parse --verify --quiet "refs/tags/$VERSION" >/dev/null; then
+            tag_commit=$(git rev-list -n 1 "$VERSION")
+            if [[ "$tag_commit" != "$COMMIT" ]]; then
+              echo "tag $VERSION already points to $tag_commit, expected $COMMIT" >&2
+              exit 1
+            fi
+            echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create verified tag
+        if: steps.validate.outputs.tag_exists != 'true'
+        env:
+          COMMIT: ${{ needs.verify.outputs.commit }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" "$COMMIT" -m "release $VERSION"
+          git push origin "refs/tags/$VERSION"
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "GitHub release $VERSION already exists"
+            exit 0
+          fi
+          gh release create "$VERSION" --verify-tag \
+            --title "$VERSION" --notes-file "docs/releases/$VERSION.md"

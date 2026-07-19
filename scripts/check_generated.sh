@@ -6,6 +6,10 @@ snapshot=${1:-"$repo_root/cmd/apigen/testdata/telegram_bot_api_10.2.html.gz"}
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT
 
+PYTHONDONTWRITEBYTECODE=1 python3 "$repo_root/scripts/verify_api_manifest.py" \
+	--repo-root "$repo_root" \
+	--manifest "$repo_root/api/telegram-bot-api.json"
+
 gzip -dc "$snapshot" >"$work_dir/telegram_bot_api.html"
 
 cd "$repo_root"

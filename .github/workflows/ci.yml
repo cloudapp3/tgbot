@@ -13,22 +13,30 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        go: ["1.22", "1.23", "1.24"]
+        go: ["1.22", "1.25", "1.26"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: ${{ matrix.go }}
       - name: Test
         run: go test ./...
       - name: Race test
-        if: matrix.go == '1.24'
+        if: matrix.go == '1.26'
         run: go test -race ./...
       - name: Vet
         run: go vet ./...
       - name: Formatting
-        if: matrix.go == '1.24'
+        if: matrix.go == '1.26'
         run: test -z "$(gofmt -l .)"
       - name: Generated SDK is current
-        if: matrix.go == '1.24'
+        if: matrix.go == '1.26'
         run: ./scripts/check_generated.sh
+      - name: API manifest tests
+        if: matrix.go == '1.26'
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 -m unittest discover -s scripts -p '*_test.py' -v
+      - name: Public API compatibility
+        if: matrix.go == '1.26'
+        run: go run ./cmd/apicheck

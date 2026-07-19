@@ -31,5 +31,11 @@ go.work.sum
 # .idea/
 # .vscode/
 
+# AI coding workflow docs
+AGENTS.md
+CLAUDE.md
+TEAM_GUIDE.md
+docs/codex-claude-prompts.md
+
 __pycache__/
 *.pyc
