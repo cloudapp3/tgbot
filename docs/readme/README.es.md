@@ -66,6 +66,7 @@ package main
 import (
     "context"
     "net/http"
+    "time"
 
     "github.com/cloudapp3/tgbot"
     "github.com/cloudapp3/tgbot/ext"
@@ -89,7 +90,15 @@ func main() {
 
     mux := http.NewServeMux()
     mux.Handle("/telegram/webhook", app.WebhookHandler("<SECRET_TOKEN>"))
-    _ = http.ListenAndServe(":8080", mux)
+    server := &http.Server{
+        Addr:              ":8080",
+        Handler:           mux,
+        ReadHeaderTimeout: 5 * time.Second,
+        ReadTimeout:       15 * time.Second,
+        WriteTimeout:      45 * time.Second,
+        IdleTimeout:       60 * time.Second,
+    }
+    _ = server.ListenAndServe()
 }
 ```
 
@@ -104,7 +113,7 @@ func main() {
 ## Cobertura Oficial
 
 Este SDK se verifica contra la documentación oficial de Telegram Bot API en `https://core.telegram.org/bots/api`.
-A fecha de `2026-03-06`, la versión oficial más reciente en esa página es `Bot API 9.5`, publicada el `2026-03-01`.
+A fecha de `2026-07-19`, la versión oficial más reciente en esa página es `Bot API 10.2`, publicada el `14 de julio de 2026`.
 
 ```bash
 python3 scripts/verify_telegram_bot_api_coverage.py

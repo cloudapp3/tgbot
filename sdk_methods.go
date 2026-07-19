@@ -1,5 +1,5 @@
 // Telegram Bot API method wrappers aligned with the official docs.
-// Source: https://core.telegram.org/bots/api (Bot API 9.5, March 1, 2026)
+// Source: https://core.telegram.org/bots/api (Bot API 10.2, July 14, 2026)
 
 package tgbot
 
@@ -37,6 +37,38 @@ func (bot *Bot) AnswerCallbackQuery(ctx context.Context, params *AnswerCallbackQ
 	var result bool
 	if err := bot.call(ctx, "answerCallbackQuery", params, &result); err != nil {
 		return false, err
+	}
+	return result, nil
+}
+
+// AnswerChatJoinRequestQueryParams contains params for Telegram method "answerChatJoinRequestQuery".
+type AnswerChatJoinRequestQueryParams struct {
+	ChatJoinRequestQueryID string `json:"chat_join_request_query_id"`
+	Result                 string `json:"result"`
+}
+
+// AnswerChatJoinRequestQuery calls Telegram method "answerChatJoinRequestQuery".
+// Doc: https://core.telegram.org/bots/api#answerchatjoinrequestquery
+func (bot *Bot) AnswerChatJoinRequestQuery(ctx context.Context, params *AnswerChatJoinRequestQueryParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "answerChatJoinRequestQuery", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
+// AnswerGuestQueryParams contains params for Telegram method "answerGuestQuery".
+type AnswerGuestQueryParams struct {
+	GuestQueryID string            `json:"guest_query_id"`
+	Result       InlineQueryResult `json:"result"`
+}
+
+// AnswerGuestQuery calls Telegram method "answerGuestQuery".
+// Doc: https://core.telegram.org/bots/api#answerguestquery
+func (bot *Bot) AnswerGuestQuery(ctx context.Context, params *AnswerGuestQueryParams) (SentGuestMessage, error) {
+	var result SentGuestMessage
+	if err := bot.call(ctx, "answerGuestQuery", params, &result); err != nil {
+		return SentGuestMessage{}, err
 	}
 	return result, nil
 }
@@ -285,10 +317,10 @@ type CopyMessagesParams struct {
 
 // CopyMessages calls Telegram method "copyMessages".
 // Doc: https://core.telegram.org/bots/api#copymessages
-func (bot *Bot) CopyMessages(ctx context.Context, params *CopyMessagesParams) (MessageId, error) {
-	var result MessageId
+func (bot *Bot) CopyMessages(ctx context.Context, params *CopyMessagesParams) ([]MessageId, error) {
+	var result []MessageId
 	if err := bot.call(ctx, "copyMessages", params, &result); err != nil {
-		return MessageId{}, err
+		return nil, err
 	}
 	return result, nil
 }
@@ -437,6 +469,23 @@ func (bot *Bot) DeclineSuggestedPost(ctx context.Context, params *DeclineSuggest
 	return result, nil
 }
 
+// DeleteAllMessageReactionsParams contains params for Telegram method "deleteAllMessageReactions".
+type DeleteAllMessageReactionsParams struct {
+	ChatID      any   `json:"chat_id"`
+	UserID      int64 `json:"user_id,omitempty"`
+	ActorChatID int64 `json:"actor_chat_id,omitempty"`
+}
+
+// DeleteAllMessageReactions calls Telegram method "deleteAllMessageReactions".
+// Doc: https://core.telegram.org/bots/api#deleteallmessagereactions
+func (bot *Bot) DeleteAllMessageReactions(ctx context.Context, params *DeleteAllMessageReactionsParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "deleteAllMessageReactions", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
 // DeleteBusinessMessagesParams contains params for Telegram method "deleteBusinessMessages".
 type DeleteBusinessMessagesParams struct {
 	BusinessConnectionID string  `json:"business_connection_id"`
@@ -483,6 +532,23 @@ func (bot *Bot) DeleteChatStickerSet(ctx context.Context, params *DeleteChatStic
 	return result, nil
 }
 
+// DeleteEphemeralMessageParams contains params for Telegram method "deleteEphemeralMessage".
+type DeleteEphemeralMessageParams struct {
+	ChatID             any   `json:"chat_id"`
+	ReceiverUserID     int64 `json:"receiver_user_id"`
+	EphemeralMessageID int64 `json:"ephemeral_message_id"`
+}
+
+// DeleteEphemeralMessage calls Telegram method "deleteEphemeralMessage".
+// Doc: https://core.telegram.org/bots/api#deleteephemeralmessage
+func (bot *Bot) DeleteEphemeralMessage(ctx context.Context, params *DeleteEphemeralMessageParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "deleteEphemeralMessage", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
 // DeleteForumTopicParams contains params for Telegram method "deleteForumTopic".
 type DeleteForumTopicParams struct {
 	ChatID          any   `json:"chat_id"`
@@ -510,6 +576,24 @@ type DeleteMessageParams struct {
 func (bot *Bot) DeleteMessage(ctx context.Context, params *DeleteMessageParams) (bool, error) {
 	var result bool
 	if err := bot.call(ctx, "deleteMessage", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
+// DeleteMessageReactionParams contains params for Telegram method "deleteMessageReaction".
+type DeleteMessageReactionParams struct {
+	ChatID      any   `json:"chat_id"`
+	MessageID   int64 `json:"message_id"`
+	UserID      int64 `json:"user_id,omitempty"`
+	ActorChatID int64 `json:"actor_chat_id,omitempty"`
+}
+
+// DeleteMessageReaction calls Telegram method "deleteMessageReaction".
+// Doc: https://core.telegram.org/bots/api#deletemessagereaction
+func (bot *Bot) DeleteMessageReaction(ctx context.Context, params *DeleteMessageReactionParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "deleteMessageReaction", params, &result); err != nil {
 		return false, err
 	}
 	return result, nil
@@ -645,6 +729,86 @@ func (bot *Bot) EditChatSubscriptionInviteLink(ctx context.Context, params *Edit
 	return result, nil
 }
 
+// EditEphemeralMessageCaptionParams contains params for Telegram method "editEphemeralMessageCaption".
+type EditEphemeralMessageCaptionParams struct {
+	ChatID             any                  `json:"chat_id"`
+	ReceiverUserID     int64                `json:"receiver_user_id"`
+	EphemeralMessageID int64                `json:"ephemeral_message_id"`
+	Caption            string               `json:"caption,omitempty"`
+	ParseMode          string               `json:"parse_mode,omitempty"`
+	CaptionEntities    []MessageEntity      `json:"caption_entities,omitempty"`
+	ReplyMarkup        InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+}
+
+// EditEphemeralMessageCaption calls Telegram method "editEphemeralMessageCaption".
+// Doc: https://core.telegram.org/bots/api#editephemeralmessagecaption
+func (bot *Bot) EditEphemeralMessageCaption(ctx context.Context, params *EditEphemeralMessageCaptionParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "editEphemeralMessageCaption", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
+// EditEphemeralMessageMediaParams contains params for Telegram method "editEphemeralMessageMedia".
+type EditEphemeralMessageMediaParams struct {
+	ChatID             any                  `json:"chat_id"`
+	ReceiverUserID     int64                `json:"receiver_user_id"`
+	EphemeralMessageID int64                `json:"ephemeral_message_id"`
+	Media              InputMedia           `json:"media"`
+	ReplyMarkup        InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+}
+
+// EditEphemeralMessageMedia calls Telegram method "editEphemeralMessageMedia".
+// Doc: https://core.telegram.org/bots/api#editephemeralmessagemedia
+func (bot *Bot) EditEphemeralMessageMedia(ctx context.Context, params *EditEphemeralMessageMediaParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "editEphemeralMessageMedia", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
+// EditEphemeralMessageReplyMarkupParams contains params for Telegram method "editEphemeralMessageReplyMarkup".
+type EditEphemeralMessageReplyMarkupParams struct {
+	ChatID             any                  `json:"chat_id"`
+	ReceiverUserID     int64                `json:"receiver_user_id"`
+	EphemeralMessageID int64                `json:"ephemeral_message_id"`
+	ReplyMarkup        InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+}
+
+// EditEphemeralMessageReplyMarkup calls Telegram method "editEphemeralMessageReplyMarkup".
+// Doc: https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
+func (bot *Bot) EditEphemeralMessageReplyMarkup(ctx context.Context, params *EditEphemeralMessageReplyMarkupParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "editEphemeralMessageReplyMarkup", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
+// EditEphemeralMessageTextParams contains params for Telegram method "editEphemeralMessageText".
+type EditEphemeralMessageTextParams struct {
+	ChatID             any                  `json:"chat_id"`
+	ReceiverUserID     int64                `json:"receiver_user_id"`
+	EphemeralMessageID int64                `json:"ephemeral_message_id"`
+	Text               string               `json:"text"`
+	ParseMode          string               `json:"parse_mode,omitempty"`
+	Entities           []MessageEntity      `json:"entities,omitempty"`
+	LinkPreviewOptions LinkPreviewOptions   `json:"link_preview_options,omitempty"`
+	ReplyMarkup        InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+}
+
+// EditEphemeralMessageText calls Telegram method "editEphemeralMessageText".
+// Doc: https://core.telegram.org/bots/api#editephemeralmessagetext
+func (bot *Bot) EditEphemeralMessageText(ctx context.Context, params *EditEphemeralMessageTextParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "editEphemeralMessageText", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
 // EditForumTopicParams contains params for Telegram method "editForumTopic".
 type EditForumTopicParams struct {
 	ChatID            any    `json:"chat_id"`
@@ -694,10 +858,10 @@ type EditMessageCaptionParams struct {
 
 // EditMessageCaption calls Telegram method "editMessageCaption".
 // Doc: https://core.telegram.org/bots/api#editmessagecaption
-func (bot *Bot) EditMessageCaption(ctx context.Context, params *EditMessageCaptionParams) (any, error) {
-	var result any
+func (bot *Bot) EditMessageCaption(ctx context.Context, params *EditMessageCaptionParams) (MessageOrBool, error) {
+	var result MessageOrBool
 	if err := bot.call(ctx, "editMessageCaption", params, &result); err != nil {
-		return nil, err
+		return MessageOrBool{}, err
 	}
 	return result, nil
 }
@@ -705,7 +869,7 @@ func (bot *Bot) EditMessageCaption(ctx context.Context, params *EditMessageCapti
 // EditMessageChecklistParams contains params for Telegram method "editMessageChecklist".
 type EditMessageChecklistParams struct {
 	BusinessConnectionID string               `json:"business_connection_id"`
-	ChatID               int64                `json:"chat_id"`
+	ChatID               any                  `json:"chat_id"`
 	MessageID            int64                `json:"message_id"`
 	Checklist            InputChecklist       `json:"checklist"`
 	ReplyMarkup          InlineKeyboardMarkup `json:"reply_markup,omitempty"`
@@ -738,10 +902,10 @@ type EditMessageLiveLocationParams struct {
 
 // EditMessageLiveLocation calls Telegram method "editMessageLiveLocation".
 // Doc: https://core.telegram.org/bots/api#editmessagelivelocation
-func (bot *Bot) EditMessageLiveLocation(ctx context.Context, params *EditMessageLiveLocationParams) (any, error) {
-	var result any
+func (bot *Bot) EditMessageLiveLocation(ctx context.Context, params *EditMessageLiveLocationParams) (MessageOrBool, error) {
+	var result MessageOrBool
 	if err := bot.call(ctx, "editMessageLiveLocation", params, &result); err != nil {
-		return nil, err
+		return MessageOrBool{}, err
 	}
 	return result, nil
 }
@@ -758,10 +922,10 @@ type EditMessageMediaParams struct {
 
 // EditMessageMedia calls Telegram method "editMessageMedia".
 // Doc: https://core.telegram.org/bots/api#editmessagemedia
-func (bot *Bot) EditMessageMedia(ctx context.Context, params *EditMessageMediaParams) (any, error) {
-	var result any
+func (bot *Bot) EditMessageMedia(ctx context.Context, params *EditMessageMediaParams) (MessageOrBool, error) {
+	var result MessageOrBool
 	if err := bot.call(ctx, "editMessageMedia", params, &result); err != nil {
-		return nil, err
+		return MessageOrBool{}, err
 	}
 	return result, nil
 }
@@ -777,10 +941,10 @@ type EditMessageReplyMarkupParams struct {
 
 // EditMessageReplyMarkup calls Telegram method "editMessageReplyMarkup".
 // Doc: https://core.telegram.org/bots/api#editmessagereplymarkup
-func (bot *Bot) EditMessageReplyMarkup(ctx context.Context, params *EditMessageReplyMarkupParams) (any, error) {
-	var result any
+func (bot *Bot) EditMessageReplyMarkup(ctx context.Context, params *EditMessageReplyMarkupParams) (MessageOrBool, error) {
+	var result MessageOrBool
 	if err := bot.call(ctx, "editMessageReplyMarkup", params, &result); err != nil {
-		return nil, err
+		return MessageOrBool{}, err
 	}
 	return result, nil
 }
@@ -791,19 +955,20 @@ type EditMessageTextParams struct {
 	ChatID               any                  `json:"chat_id,omitempty"`
 	MessageID            int64                `json:"message_id,omitempty"`
 	InlineMessageID      string               `json:"inline_message_id,omitempty"`
-	Text                 string               `json:"text"`
+	Text                 string               `json:"text,omitempty"`
 	ParseMode            string               `json:"parse_mode,omitempty"`
 	Entities             []MessageEntity      `json:"entities,omitempty"`
 	LinkPreviewOptions   LinkPreviewOptions   `json:"link_preview_options,omitempty"`
+	RichMessage          InputRichMessage     `json:"rich_message,omitempty"`
 	ReplyMarkup          InlineKeyboardMarkup `json:"reply_markup,omitempty"`
 }
 
 // EditMessageText calls Telegram method "editMessageText".
 // Doc: https://core.telegram.org/bots/api#editmessagetext
-func (bot *Bot) EditMessageText(ctx context.Context, params *EditMessageTextParams) (any, error) {
-	var result any
+func (bot *Bot) EditMessageText(ctx context.Context, params *EditMessageTextParams) (MessageOrBool, error) {
+	var result MessageOrBool
 	if err := bot.call(ctx, "editMessageText", params, &result); err != nil {
-		return nil, err
+		return MessageOrBool{}, err
 	}
 	return result, nil
 }
@@ -898,10 +1063,10 @@ type ForwardMessagesParams struct {
 
 // ForwardMessages calls Telegram method "forwardMessages".
 // Doc: https://core.telegram.org/bots/api#forwardmessages
-func (bot *Bot) ForwardMessages(ctx context.Context, params *ForwardMessagesParams) (MessageId, error) {
-	var result MessageId
+func (bot *Bot) ForwardMessages(ctx context.Context, params *ForwardMessagesParams) ([]MessageId, error) {
+	var result []MessageId
 	if err := bot.call(ctx, "forwardMessages", params, &result); err != nil {
-		return MessageId{}, err
+		return nil, err
 	}
 	return result, nil
 }
@@ -992,7 +1157,8 @@ func (bot *Bot) GetChat(ctx context.Context, params *GetChatParams) (ChatFullInf
 
 // GetChatAdministratorsParams contains params for Telegram method "getChatAdministrators".
 type GetChatAdministratorsParams struct {
-	ChatID any `json:"chat_id"`
+	ChatID     any  `json:"chat_id"`
+	ReturnBots bool `json:"return_bots,omitempty"`
 }
 
 // GetChatAdministrators calls Telegram method "getChatAdministrators".
@@ -1134,6 +1300,36 @@ func (bot *Bot) GetGameHighScores(ctx context.Context, params *GetGameHighScores
 	var result []GameHighScore
 	if err := bot.call(ctx, "getGameHighScores", params, &result); err != nil {
 		return nil, err
+	}
+	return result, nil
+}
+
+// GetManagedBotAccessSettingsParams contains params for Telegram method "getManagedBotAccessSettings".
+type GetManagedBotAccessSettingsParams struct {
+	UserID int64 `json:"user_id"`
+}
+
+// GetManagedBotAccessSettings calls Telegram method "getManagedBotAccessSettings".
+// Doc: https://core.telegram.org/bots/api#getmanagedbotaccesssettings
+func (bot *Bot) GetManagedBotAccessSettings(ctx context.Context, params *GetManagedBotAccessSettingsParams) (BotAccessSettings, error) {
+	var result BotAccessSettings
+	if err := bot.call(ctx, "getManagedBotAccessSettings", params, &result); err != nil {
+		return BotAccessSettings{}, err
+	}
+	return result, nil
+}
+
+// GetManagedBotTokenParams contains params for Telegram method "getManagedBotToken".
+type GetManagedBotTokenParams struct {
+	UserID int64 `json:"user_id"`
+}
+
+// GetManagedBotToken calls Telegram method "getManagedBotToken".
+// Doc: https://core.telegram.org/bots/api#getmanagedbottoken
+func (bot *Bot) GetManagedBotToken(ctx context.Context, params *GetManagedBotTokenParams) (string, error) {
+	var result string
+	if err := bot.call(ctx, "getManagedBotToken", params, &result); err != nil {
+		return "", err
 	}
 	return result, nil
 }
@@ -1326,6 +1522,22 @@ func (bot *Bot) GetUserGifts(ctx context.Context, params *GetUserGiftsParams) (O
 	var result OwnedGifts
 	if err := bot.call(ctx, "getUserGifts", params, &result); err != nil {
 		return OwnedGifts{}, err
+	}
+	return result, nil
+}
+
+// GetUserPersonalChatMessagesParams contains params for Telegram method "getUserPersonalChatMessages".
+type GetUserPersonalChatMessagesParams struct {
+	UserID int64 `json:"user_id"`
+	Limit  int64 `json:"limit"`
+}
+
+// GetUserPersonalChatMessages calls Telegram method "getUserPersonalChatMessages".
+// Doc: https://core.telegram.org/bots/api#getuserpersonalchatmessages
+func (bot *Bot) GetUserPersonalChatMessages(ctx context.Context, params *GetUserPersonalChatMessagesParams) ([]Message, error) {
+	var result []Message
+	if err := bot.call(ctx, "getUserPersonalChatMessages", params, &result); err != nil {
+		return nil, err
 	}
 	return result, nil
 }
@@ -1640,6 +1852,21 @@ func (bot *Bot) ReopenGeneralForumTopic(ctx context.Context, params *ReopenGener
 	return result, nil
 }
 
+// ReplaceManagedBotTokenParams contains params for Telegram method "replaceManagedBotToken".
+type ReplaceManagedBotTokenParams struct {
+	UserID int64 `json:"user_id"`
+}
+
+// ReplaceManagedBotToken calls Telegram method "replaceManagedBotToken".
+// Doc: https://core.telegram.org/bots/api#replacemanagedbottoken
+func (bot *Bot) ReplaceManagedBotToken(ctx context.Context, params *ReplaceManagedBotTokenParams) (string, error) {
+	var result string
+	if err := bot.call(ctx, "replaceManagedBotToken", params, &result); err != nil {
+		return "", err
+	}
+	return result, nil
+}
+
 // ReplaceStickerInSetParams contains params for Telegram method "replaceStickerInSet".
 type ReplaceStickerInSetParams struct {
 	UserID     int64        `json:"user_id"`
@@ -1733,12 +1960,30 @@ func (bot *Bot) SavePreparedInlineMessage(ctx context.Context, params *SavePrepa
 	return result, nil
 }
 
+// SavePreparedKeyboardButtonParams contains params for Telegram method "savePreparedKeyboardButton".
+type SavePreparedKeyboardButtonParams struct {
+	UserID int64          `json:"user_id"`
+	Button KeyboardButton `json:"button"`
+}
+
+// SavePreparedKeyboardButton calls Telegram method "savePreparedKeyboardButton".
+// Doc: https://core.telegram.org/bots/api#savepreparedkeyboardbutton
+func (bot *Bot) SavePreparedKeyboardButton(ctx context.Context, params *SavePreparedKeyboardButtonParams) (PreparedKeyboardButton, error) {
+	var result PreparedKeyboardButton
+	if err := bot.call(ctx, "savePreparedKeyboardButton", params, &result); err != nil {
+		return PreparedKeyboardButton{}, err
+	}
+	return result, nil
+}
+
 // SendAnimationParams contains params for Telegram method "sendAnimation".
 type SendAnimationParams struct {
 	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Animation               any                     `json:"animation"`
 	Duration                int64                   `json:"duration,omitempty"`
 	Width                   int64                   `json:"width,omitempty"`
@@ -1774,6 +2019,8 @@ type SendAudioParams struct {
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Audio                   any                     `json:"audio"`
 	Caption                 string                  `json:"caption,omitempty"`
 	ParseMode               string                  `json:"parse_mode,omitempty"`
@@ -1819,10 +2066,26 @@ func (bot *Bot) SendChatAction(ctx context.Context, params *SendChatActionParams
 	return result, nil
 }
 
+// SendChatJoinRequestWebAppParams contains params for Telegram method "sendChatJoinRequestWebApp".
+type SendChatJoinRequestWebAppParams struct {
+	ChatJoinRequestQueryID string `json:"chat_join_request_query_id"`
+	WebAppURL              string `json:"web_app_url"`
+}
+
+// SendChatJoinRequestWebApp calls Telegram method "sendChatJoinRequestWebApp".
+// Doc: https://core.telegram.org/bots/api#sendchatjoinrequestwebapp
+func (bot *Bot) SendChatJoinRequestWebApp(ctx context.Context, params *SendChatJoinRequestWebAppParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "sendChatJoinRequestWebApp", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
 // SendChecklistParams contains params for Telegram method "sendChecklist".
 type SendChecklistParams struct {
 	BusinessConnectionID string               `json:"business_connection_id"`
-	ChatID               int64                `json:"chat_id"`
+	ChatID               any                  `json:"chat_id"`
 	Checklist            InputChecklist       `json:"checklist"`
 	DisableNotification  bool                 `json:"disable_notification,omitempty"`
 	ProtectContent       bool                 `json:"protect_content,omitempty"`
@@ -1847,6 +2110,8 @@ type SendContactParams struct {
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	PhoneNumber             string                  `json:"phone_number"`
 	FirstName               string                  `json:"first_name"`
 	LastName                string                  `json:"last_name,omitempty"`
@@ -1902,6 +2167,8 @@ type SendDocumentParams struct {
 	ChatID                      any                     `json:"chat_id"`
 	MessageThreadID             int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID       int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID              int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID             string                  `json:"callback_query_id,omitempty"`
 	Document                    any                     `json:"document"`
 	Thumbnail                   any                     `json:"thumbnail,omitempty"`
 	Caption                     string                  `json:"caption,omitempty"`
@@ -1930,7 +2197,7 @@ func (bot *Bot) SendDocument(ctx context.Context, params *SendDocumentParams) (M
 // SendGameParams contains params for Telegram method "sendGame".
 type SendGameParams struct {
 	BusinessConnectionID string               `json:"business_connection_id,omitempty"`
-	ChatID               int64                `json:"chat_id"`
+	ChatID               any                  `json:"chat_id"`
 	MessageThreadID      int64                `json:"message_thread_id,omitempty"`
 	GameShortName        string               `json:"game_short_name"`
 	DisableNotification  bool                 `json:"disable_notification,omitempty"`
@@ -2017,12 +2284,48 @@ func (bot *Bot) SendInvoice(ctx context.Context, params *SendInvoiceParams) (Mes
 	return result, nil
 }
 
+// SendLivePhotoParams contains params for Telegram method "sendLivePhoto".
+type SendLivePhotoParams struct {
+	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
+	ChatID                  any                     `json:"chat_id"`
+	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
+	LivePhoto               any                     `json:"live_photo"`
+	Photo                   any                     `json:"photo"`
+	Caption                 string                  `json:"caption,omitempty"`
+	ParseMode               string                  `json:"parse_mode,omitempty"`
+	CaptionEntities         []MessageEntity         `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia   bool                    `json:"show_caption_above_media,omitempty"`
+	HasSpoiler              bool                    `json:"has_spoiler,omitempty"`
+	DisableNotification     bool                    `json:"disable_notification,omitempty"`
+	ProtectContent          bool                    `json:"protect_content,omitempty"`
+	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
+	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+}
+
+// SendLivePhoto calls Telegram method "sendLivePhoto".
+// Doc: https://core.telegram.org/bots/api#sendlivephoto
+func (bot *Bot) SendLivePhoto(ctx context.Context, params *SendLivePhotoParams) (Message, error) {
+	var result Message
+	if err := bot.call(ctx, "sendLivePhoto", params, &result); err != nil {
+		return Message{}, err
+	}
+	return result, nil
+}
+
 // SendLocationParams contains params for Telegram method "sendLocation".
 type SendLocationParams struct {
 	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Latitude                float64                 `json:"latitude"`
 	Longitude               float64                 `json:"longitude"`
 	HorizontalAccuracy      float64                 `json:"horizontal_accuracy,omitempty"`
@@ -2064,10 +2367,10 @@ type SendMediaGroupParams struct {
 
 // SendMediaGroup calls Telegram method "sendMediaGroup".
 // Doc: https://core.telegram.org/bots/api#sendmediagroup
-func (bot *Bot) SendMediaGroup(ctx context.Context, params *SendMediaGroupParams) (Message, error) {
-	var result Message
+func (bot *Bot) SendMediaGroup(ctx context.Context, params *SendMediaGroupParams) ([]Message, error) {
+	var result []Message
 	if err := bot.call(ctx, "sendMediaGroup", params, &result); err != nil {
-		return Message{}, err
+		return nil, err
 	}
 	return result, nil
 }
@@ -2078,6 +2381,8 @@ type SendMessageParams struct {
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Text                    string                  `json:"text"`
 	ParseMode               string                  `json:"parse_mode,omitempty"`
 	Entities                []MessageEntity         `json:"entities,omitempty"`
@@ -2106,7 +2411,7 @@ type SendMessageDraftParams struct {
 	ChatID          int64           `json:"chat_id"`
 	MessageThreadID int64           `json:"message_thread_id,omitempty"`
 	DraftID         int64           `json:"draft_id"`
-	Text            string          `json:"text"`
+	Text            string          `json:"text,omitempty"`
 	ParseMode       string          `json:"parse_mode,omitempty"`
 	Entities        []MessageEntity `json:"entities,omitempty"`
 }
@@ -2158,6 +2463,8 @@ type SendPhotoParams struct {
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Photo                   any                     `json:"photo"`
 	Caption                 string                  `json:"caption,omitempty"`
 	ParseMode               string                  `json:"parse_mode,omitempty"`
@@ -2185,29 +2492,40 @@ func (bot *Bot) SendPhoto(ctx context.Context, params *SendPhotoParams) (Message
 
 // SendPollParams contains params for Telegram method "sendPoll".
 type SendPollParams struct {
-	BusinessConnectionID  string            `json:"business_connection_id,omitempty"`
-	ChatID                any               `json:"chat_id"`
-	MessageThreadID       int64             `json:"message_thread_id,omitempty"`
-	Question              string            `json:"question"`
-	QuestionParseMode     string            `json:"question_parse_mode,omitempty"`
-	QuestionEntities      []MessageEntity   `json:"question_entities,omitempty"`
-	Options               []InputPollOption `json:"options"`
-	IsAnonymous           bool              `json:"is_anonymous,omitempty"`
-	Type                  string            `json:"type,omitempty"`
-	AllowsMultipleAnswers bool              `json:"allows_multiple_answers,omitempty"`
-	CorrectOptionID       int64             `json:"correct_option_id,omitempty"`
-	Explanation           string            `json:"explanation,omitempty"`
-	ExplanationParseMode  string            `json:"explanation_parse_mode,omitempty"`
-	ExplanationEntities   []MessageEntity   `json:"explanation_entities,omitempty"`
-	OpenPeriod            int64             `json:"open_period,omitempty"`
-	CloseDate             int64             `json:"close_date,omitempty"`
-	IsClosed              bool              `json:"is_closed,omitempty"`
-	DisableNotification   bool              `json:"disable_notification,omitempty"`
-	ProtectContent        bool              `json:"protect_content,omitempty"`
-	AllowPaidBroadcast    bool              `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID       string            `json:"message_effect_id,omitempty"`
-	ReplyParameters       ReplyParameters   `json:"reply_parameters,omitempty"`
-	ReplyMarkup           any               `json:"reply_markup,omitempty"`
+	BusinessConnectionID   string            `json:"business_connection_id,omitempty"`
+	ChatID                 any               `json:"chat_id"`
+	MessageThreadID        int64             `json:"message_thread_id,omitempty"`
+	Question               string            `json:"question"`
+	QuestionParseMode      string            `json:"question_parse_mode,omitempty"`
+	QuestionEntities       []MessageEntity   `json:"question_entities,omitempty"`
+	Options                []InputPollOption `json:"options"`
+	IsAnonymous            bool              `json:"is_anonymous,omitempty"`
+	Type                   string            `json:"type,omitempty"`
+	AllowsMultipleAnswers  bool              `json:"allows_multiple_answers,omitempty"`
+	AllowsRevoting         bool              `json:"allows_revoting,omitempty"`
+	ShuffleOptions         bool              `json:"shuffle_options,omitempty"`
+	AllowAddingOptions     bool              `json:"allow_adding_options,omitempty"`
+	HideResultsUntilCloses bool              `json:"hide_results_until_closes,omitempty"`
+	MembersOnly            bool              `json:"members_only,omitempty"`
+	CountryCodes           []string          `json:"country_codes,omitempty"`
+	CorrectOptionIds       []int64           `json:"correct_option_ids,omitempty"`
+	Explanation            string            `json:"explanation,omitempty"`
+	ExplanationParseMode   string            `json:"explanation_parse_mode,omitempty"`
+	ExplanationEntities    []MessageEntity   `json:"explanation_entities,omitempty"`
+	ExplanationMedia       InputPollMedia    `json:"explanation_media,omitempty"`
+	OpenPeriod             int64             `json:"open_period,omitempty"`
+	CloseDate              int64             `json:"close_date,omitempty"`
+	IsClosed               bool              `json:"is_closed,omitempty"`
+	Description            string            `json:"description,omitempty"`
+	DescriptionParseMode   string            `json:"description_parse_mode,omitempty"`
+	DescriptionEntities    []MessageEntity   `json:"description_entities,omitempty"`
+	Media                  InputPollMedia    `json:"media,omitempty"`
+	DisableNotification    bool              `json:"disable_notification,omitempty"`
+	ProtectContent         bool              `json:"protect_content,omitempty"`
+	AllowPaidBroadcast     bool              `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID        string            `json:"message_effect_id,omitempty"`
+	ReplyParameters        ReplyParameters   `json:"reply_parameters,omitempty"`
+	ReplyMarkup            any               `json:"reply_markup,omitempty"`
 }
 
 // SendPoll calls Telegram method "sendPoll".
@@ -2220,12 +2538,58 @@ func (bot *Bot) SendPoll(ctx context.Context, params *SendPollParams) (Message, 
 	return result, nil
 }
 
+// SendRichMessageParams contains params for Telegram method "sendRichMessage".
+type SendRichMessageParams struct {
+	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
+	ChatID                  any                     `json:"chat_id"`
+	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	RichMessage             InputRichMessage        `json:"rich_message"`
+	DisableNotification     bool                    `json:"disable_notification,omitempty"`
+	ProtectContent          bool                    `json:"protect_content,omitempty"`
+	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
+	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+}
+
+// SendRichMessage calls Telegram method "sendRichMessage".
+// Doc: https://core.telegram.org/bots/api#sendrichmessage
+func (bot *Bot) SendRichMessage(ctx context.Context, params *SendRichMessageParams) (Message, error) {
+	var result Message
+	if err := bot.call(ctx, "sendRichMessage", params, &result); err != nil {
+		return Message{}, err
+	}
+	return result, nil
+}
+
+// SendRichMessageDraftParams contains params for Telegram method "sendRichMessageDraft".
+type SendRichMessageDraftParams struct {
+	ChatID          int64            `json:"chat_id"`
+	MessageThreadID int64            `json:"message_thread_id,omitempty"`
+	DraftID         int64            `json:"draft_id"`
+	RichMessage     InputRichMessage `json:"rich_message"`
+}
+
+// SendRichMessageDraft calls Telegram method "sendRichMessageDraft".
+// Doc: https://core.telegram.org/bots/api#sendrichmessagedraft
+func (bot *Bot) SendRichMessageDraft(ctx context.Context, params *SendRichMessageDraftParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "sendRichMessageDraft", params, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
 // SendStickerParams contains params for Telegram method "sendSticker".
 type SendStickerParams struct {
 	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Sticker                 any                     `json:"sticker"`
 	Emoji                   string                  `json:"emoji,omitempty"`
 	DisableNotification     bool                    `json:"disable_notification,omitempty"`
@@ -2253,6 +2617,8 @@ type SendVenueParams struct {
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Latitude                float64                 `json:"latitude"`
 	Longitude               float64                 `json:"longitude"`
 	Title                   string                  `json:"title"`
@@ -2286,6 +2652,8 @@ type SendVideoParams struct {
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Video                   any                     `json:"video"`
 	Duration                int64                   `json:"duration,omitempty"`
 	Width                   int64                   `json:"width,omitempty"`
@@ -2324,6 +2692,8 @@ type SendVideoNoteParams struct {
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	VideoNote               any                     `json:"video_note"`
 	Duration                int64                   `json:"duration,omitempty"`
 	Length                  int64                   `json:"length,omitempty"`
@@ -2353,6 +2723,8 @@ type SendVoiceParams struct {
 	ChatID                  any                     `json:"chat_id"`
 	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
 	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
+	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
+	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
 	Voice                   any                     `json:"voice"`
 	Caption                 string                  `json:"caption,omitempty"`
 	ParseMode               string                  `json:"parse_mode,omitempty"`
@@ -2620,10 +2992,27 @@ type SetGameScoreParams struct {
 
 // SetGameScore calls Telegram method "setGameScore".
 // Doc: https://core.telegram.org/bots/api#setgamescore
-func (bot *Bot) SetGameScore(ctx context.Context, params *SetGameScoreParams) (any, error) {
-	var result any
+func (bot *Bot) SetGameScore(ctx context.Context, params *SetGameScoreParams) (MessageOrBool, error) {
+	var result MessageOrBool
 	if err := bot.call(ctx, "setGameScore", params, &result); err != nil {
-		return nil, err
+		return MessageOrBool{}, err
+	}
+	return result, nil
+}
+
+// SetManagedBotAccessSettingsParams contains params for Telegram method "setManagedBotAccessSettings".
+type SetManagedBotAccessSettingsParams struct {
+	UserID             int64   `json:"user_id"`
+	IsAccessRestricted bool    `json:"is_access_restricted"`
+	AddedUserIds       []int64 `json:"added_user_ids,omitempty"`
+}
+
+// SetManagedBotAccessSettings calls Telegram method "setManagedBotAccessSettings".
+// Doc: https://core.telegram.org/bots/api#setmanagedbotaccesssettings
+func (bot *Bot) SetManagedBotAccessSettings(ctx context.Context, params *SetManagedBotAccessSettingsParams) (bool, error) {
+	var result bool
+	if err := bot.call(ctx, "setManagedBotAccessSettings", params, &result); err != nil {
+		return false, err
 	}
 	return result, nil
 }
@@ -2905,10 +3294,10 @@ type StopMessageLiveLocationParams struct {
 
 // StopMessageLiveLocation calls Telegram method "stopMessageLiveLocation".
 // Doc: https://core.telegram.org/bots/api#stopmessagelivelocation
-func (bot *Bot) StopMessageLiveLocation(ctx context.Context, params *StopMessageLiveLocationParams) (any, error) {
-	var result any
+func (bot *Bot) StopMessageLiveLocation(ctx context.Context, params *StopMessageLiveLocationParams) (MessageOrBool, error) {
+	var result MessageOrBool
 	if err := bot.call(ctx, "stopMessageLiveLocation", params, &result); err != nil {
-		return nil, err
+		return MessageOrBool{}, err
 	}
 	return result, nil
 }

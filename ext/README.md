@@ -17,6 +17,7 @@ package main
 import (
     "context"
     "net/http"
+    "time"
 
     "github.com/cloudapp3/tgbot"
     "github.com/cloudapp3/tgbot/ext"
@@ -38,8 +39,17 @@ func main() {
         return err
     }))
 
-    http.Handle("/telegram/webhook", app.WebhookHandler("<SECRET_TOKEN>"))
-    _ = http.ListenAndServe(":8080", nil)
+    mux := http.NewServeMux()
+    mux.Handle("/telegram/webhook", app.WebhookHandler("<SECRET_TOKEN>"))
+    server := &http.Server{
+        Addr:              ":8080",
+        Handler:           mux,
+        ReadHeaderTimeout: 5 * time.Second,
+        ReadTimeout:       15 * time.Second,
+        WriteTimeout:      45 * time.Second,
+        IdleTimeout:       60 * time.Second,
+    }
+    _ = server.ListenAndServe()
 }
 ```
 

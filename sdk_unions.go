@@ -1,5 +1,5 @@
 // Telegram Bot API union decoding helpers aligned with the official docs.
-// Source: https://core.telegram.org/bots/api (Bot API 9.5, March 1, 2026)
+// Source: https://core.telegram.org/bots/api (Bot API 10.2, July 14, 2026)
 
 package tgbot
 
@@ -77,6 +77,34 @@ func decodeIntoKnownUnionResult(target any, raw json.RawMessage) (bool, error) {
 		return true, nil
 	case *[]InputMessageContent:
 		value, err := decodeInputMessageContentSlice(raw)
+		if err != nil {
+			return true, err
+		}
+		*result = value
+		return true, nil
+	case *InputPollOptionMedia:
+		value, err := decodeInputPollOptionMedia(raw)
+		if err != nil {
+			return true, err
+		}
+		*result = value
+		return true, nil
+	case *[]InputPollOptionMedia:
+		value, err := decodeInputPollOptionMediaSlice(raw)
+		if err != nil {
+			return true, err
+		}
+		*result = value
+		return true, nil
+	case *InputRichBlock:
+		value, err := decodeInputRichBlock(raw)
+		if err != nil {
+			return true, err
+		}
+		*result = value
+		return true, nil
+	case *[]InputRichBlock:
+		value, err := decodeInputRichBlockSlice(raw)
 		if err != nil {
 			return true, err
 		}
@@ -175,6 +203,34 @@ func decodeIntoKnownUnionResult(target any, raw json.RawMessage) (bool, error) {
 		return true, nil
 	case *[]RevenueWithdrawalState:
 		value, err := decodeRevenueWithdrawalStateSlice(raw)
+		if err != nil {
+			return true, err
+		}
+		*result = value
+		return true, nil
+	case *RichBlock:
+		value, err := decodeRichBlock(raw)
+		if err != nil {
+			return true, err
+		}
+		*result = value
+		return true, nil
+	case *[]RichBlock:
+		value, err := decodeRichBlockSlice(raw)
+		if err != nil {
+			return true, err
+		}
+		*result = value
+		return true, nil
+	case *RichText:
+		value, err := decodeRichText(raw)
+		if err != nil {
+			return true, err
+		}
+		*result = value
+		return true, nil
+	case *[]RichText:
+		value, err := decodeRichTextSlice(raw)
 		if err != nil {
 			return true, err
 		}
@@ -496,6 +552,153 @@ func decodeInputMessageContentSlice(raw json.RawMessage) ([]InputMessageContent,
 	return result, nil
 }
 
+func decodeInputPollOptionMedia(raw json.RawMessage) (InputPollOptionMedia, error) {
+	if isJSONNull(raw) {
+		return nil, nil
+	}
+	typeTag, err := decodeStringTag(raw, "type")
+	if err != nil {
+		return nil, err
+	}
+	switch typeTag {
+	case "animation":
+		var value InputMediaAnimation
+		return &value, json.Unmarshal(raw, &value)
+	case "link":
+		var value InputMediaLink
+		return &value, json.Unmarshal(raw, &value)
+	case "live_photo":
+		var value InputMediaLivePhoto
+		return &value, json.Unmarshal(raw, &value)
+	case "location":
+		var value InputMediaLocation
+		return &value, json.Unmarshal(raw, &value)
+	case "photo":
+		var value InputMediaPhoto
+		return &value, json.Unmarshal(raw, &value)
+	case "sticker":
+		var value InputMediaSticker
+		return &value, json.Unmarshal(raw, &value)
+	case "venue":
+		var value InputMediaVenue
+		return &value, json.Unmarshal(raw, &value)
+	case "video":
+		var value InputMediaVideo
+		return &value, json.Unmarshal(raw, &value)
+	default:
+		return nil, fmt.Errorf("unknown InputPollOptionMedia discriminator %q", typeTag)
+	}
+}
+
+func decodeInputPollOptionMediaSlice(raw json.RawMessage) ([]InputPollOptionMedia, error) {
+	rawItems, err := decodeRawSlice(raw)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]InputPollOptionMedia, 0, len(rawItems))
+	for _, item := range rawItems {
+		value, err := decodeInputPollOptionMedia(item)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, value)
+	}
+	return result, nil
+}
+
+func decodeInputRichBlock(raw json.RawMessage) (InputRichBlock, error) {
+	if isJSONNull(raw) {
+		return nil, nil
+	}
+	typeTag, err := decodeStringTag(raw, "type")
+	if err != nil {
+		return nil, err
+	}
+	switch typeTag {
+	case "paragraph":
+		var value InputRichBlockParagraph
+		return &value, json.Unmarshal(raw, &value)
+	case "heading":
+		var value InputRichBlockSectionHeading
+		return &value, json.Unmarshal(raw, &value)
+	case "pre":
+		var value InputRichBlockPreformatted
+		return &value, json.Unmarshal(raw, &value)
+	case "footer":
+		var value InputRichBlockFooter
+		return &value, json.Unmarshal(raw, &value)
+	case "divider":
+		var value InputRichBlockDivider
+		return &value, json.Unmarshal(raw, &value)
+	case "mathematical_expression":
+		var value InputRichBlockMathematicalExpression
+		return &value, json.Unmarshal(raw, &value)
+	case "anchor":
+		var value InputRichBlockAnchor
+		return &value, json.Unmarshal(raw, &value)
+	case "list":
+		var value InputRichBlockList
+		return &value, json.Unmarshal(raw, &value)
+	case "blockquote":
+		var value InputRichBlockBlockQuotation
+		return &value, json.Unmarshal(raw, &value)
+	case "pullquote":
+		var value InputRichBlockPullQuotation
+		return &value, json.Unmarshal(raw, &value)
+	case "collage":
+		var value InputRichBlockCollage
+		return &value, json.Unmarshal(raw, &value)
+	case "slideshow":
+		var value InputRichBlockSlideshow
+		return &value, json.Unmarshal(raw, &value)
+	case "table":
+		var value InputRichBlockTable
+		return &value, json.Unmarshal(raw, &value)
+	case "details":
+		var value InputRichBlockDetails
+		return &value, json.Unmarshal(raw, &value)
+	case "map":
+		var value InputRichBlockMap
+		return &value, json.Unmarshal(raw, &value)
+	case "animation":
+		var value InputRichBlockAnimation
+		return &value, json.Unmarshal(raw, &value)
+	case "audio":
+		var value InputRichBlockAudio
+		return &value, json.Unmarshal(raw, &value)
+	case "photo":
+		var value InputRichBlockPhoto
+		return &value, json.Unmarshal(raw, &value)
+	case "video":
+		var value InputRichBlockVideo
+		return &value, json.Unmarshal(raw, &value)
+	case "voice_note":
+		var value InputRichBlockVoiceNote
+		return &value, json.Unmarshal(raw, &value)
+	case "thinking":
+		var value InputRichBlockThinking
+		return &value, json.Unmarshal(raw, &value)
+	default:
+		return nil, fmt.Errorf("unknown InputRichBlock discriminator %q", typeTag)
+	}
+}
+
+func decodeInputRichBlockSlice(raw json.RawMessage) ([]InputRichBlock, error) {
+	rawItems, err := decodeRawSlice(raw)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]InputRichBlock, 0, len(rawItems))
+	for _, item := range rawItems {
+		value, err := decodeInputRichBlock(item)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, value)
+	}
+	return result, nil
+}
+
 func decodeMaybeInaccessibleMessage(raw json.RawMessage) (MaybeInaccessibleMessage, error) {
 	if isJSONNull(raw) {
 		return nil, nil
@@ -656,11 +859,14 @@ func decodePaidMedia(raw json.RawMessage) (PaidMedia, error) {
 		return nil, err
 	}
 	switch typeTag {
-	case "preview":
-		var value PaidMediaPreview
+	case "live_photo":
+		var value PaidMediaLivePhoto
 		return &value, json.Unmarshal(raw, &value)
 	case "photo":
 		var value PaidMediaPhoto
+		return &value, json.Unmarshal(raw, &value)
+	case "preview":
+		var value PaidMediaPreview
 		return &value, json.Unmarshal(raw, &value)
 	case "video":
 		var value PaidMediaVideo
@@ -756,6 +962,233 @@ func decodeRevenueWithdrawalStateSlice(raw json.RawMessage) ([]RevenueWithdrawal
 	result := make([]RevenueWithdrawalState, 0, len(rawItems))
 	for _, item := range rawItems {
 		value, err := decodeRevenueWithdrawalState(item)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, value)
+	}
+	return result, nil
+}
+
+func decodeRichBlock(raw json.RawMessage) (RichBlock, error) {
+	if isJSONNull(raw) {
+		return nil, nil
+	}
+	typeTag, err := decodeStringTag(raw, "type")
+	if err != nil {
+		return nil, err
+	}
+	switch typeTag {
+	case "paragraph":
+		var value RichBlockParagraph
+		return &value, json.Unmarshal(raw, &value)
+	case "heading":
+		var value RichBlockSectionHeading
+		return &value, json.Unmarshal(raw, &value)
+	case "pre":
+		var value RichBlockPreformatted
+		return &value, json.Unmarshal(raw, &value)
+	case "footer":
+		var value RichBlockFooter
+		return &value, json.Unmarshal(raw, &value)
+	case "divider":
+		var value RichBlockDivider
+		return &value, json.Unmarshal(raw, &value)
+	case "mathematical_expression":
+		var value RichBlockMathematicalExpression
+		return &value, json.Unmarshal(raw, &value)
+	case "anchor":
+		var value RichBlockAnchor
+		return &value, json.Unmarshal(raw, &value)
+	case "list":
+		var value RichBlockList
+		return &value, json.Unmarshal(raw, &value)
+	case "blockquote":
+		var value RichBlockBlockQuotation
+		return &value, json.Unmarshal(raw, &value)
+	case "pullquote":
+		var value RichBlockPullQuotation
+		return &value, json.Unmarshal(raw, &value)
+	case "collage":
+		var value RichBlockCollage
+		return &value, json.Unmarshal(raw, &value)
+	case "slideshow":
+		var value RichBlockSlideshow
+		return &value, json.Unmarshal(raw, &value)
+	case "table":
+		var value RichBlockTable
+		return &value, json.Unmarshal(raw, &value)
+	case "details":
+		var value RichBlockDetails
+		return &value, json.Unmarshal(raw, &value)
+	case "map":
+		var value RichBlockMap
+		return &value, json.Unmarshal(raw, &value)
+	case "animation":
+		var value RichBlockAnimation
+		return &value, json.Unmarshal(raw, &value)
+	case "audio":
+		var value RichBlockAudio
+		return &value, json.Unmarshal(raw, &value)
+	case "photo":
+		var value RichBlockPhoto
+		return &value, json.Unmarshal(raw, &value)
+	case "video":
+		var value RichBlockVideo
+		return &value, json.Unmarshal(raw, &value)
+	case "voice_note":
+		var value RichBlockVoiceNote
+		return &value, json.Unmarshal(raw, &value)
+	case "thinking":
+		var value RichBlockThinking
+		return &value, json.Unmarshal(raw, &value)
+	default:
+		return nil, fmt.Errorf("unknown RichBlock discriminator %q", typeTag)
+	}
+}
+
+func decodeRichBlockSlice(raw json.RawMessage) ([]RichBlock, error) {
+	rawItems, err := decodeRawSlice(raw)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]RichBlock, 0, len(rawItems))
+	for _, item := range rawItems {
+		value, err := decodeRichBlock(item)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, value)
+	}
+	return result, nil
+}
+
+func decodeRichText(raw json.RawMessage) (RichText, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return nil, fmt.Errorf("RichText JSON is empty")
+	}
+	if bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	switch trimmed[0] {
+	case '"':
+		var value RichTextString
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return nil, err
+		}
+		return value, nil
+	case '[':
+		rawItems, err := decodeRawSlice(raw)
+		if err != nil {
+			return nil, err
+		}
+		value := make(RichTextArray, 0, len(rawItems))
+		for _, item := range rawItems {
+			decoded, err := decodeRichText(item)
+			if err != nil {
+				return nil, err
+			}
+			value = append(value, decoded)
+		}
+		return value, nil
+	case '{':
+		typeTag, err := decodeStringTag(raw, "type")
+		if err != nil {
+			return nil, err
+		}
+		switch typeTag {
+		case "bold":
+			var value RichTextBold
+			return &value, json.Unmarshal(raw, &value)
+		case "italic":
+			var value RichTextItalic
+			return &value, json.Unmarshal(raw, &value)
+		case "underline":
+			var value RichTextUnderline
+			return &value, json.Unmarshal(raw, &value)
+		case "strikethrough":
+			var value RichTextStrikethrough
+			return &value, json.Unmarshal(raw, &value)
+		case "spoiler":
+			var value RichTextSpoiler
+			return &value, json.Unmarshal(raw, &value)
+		case "date_time":
+			var value RichTextDateTime
+			return &value, json.Unmarshal(raw, &value)
+		case "text_mention":
+			var value RichTextTextMention
+			return &value, json.Unmarshal(raw, &value)
+		case "subscript":
+			var value RichTextSubscript
+			return &value, json.Unmarshal(raw, &value)
+		case "superscript":
+			var value RichTextSuperscript
+			return &value, json.Unmarshal(raw, &value)
+		case "marked":
+			var value RichTextMarked
+			return &value, json.Unmarshal(raw, &value)
+		case "code":
+			var value RichTextCode
+			return &value, json.Unmarshal(raw, &value)
+		case "custom_emoji":
+			var value RichTextCustomEmoji
+			return &value, json.Unmarshal(raw, &value)
+		case "mathematical_expression":
+			var value RichTextMathematicalExpression
+			return &value, json.Unmarshal(raw, &value)
+		case "url":
+			var value RichTextUrl
+			return &value, json.Unmarshal(raw, &value)
+		case "email_address":
+			var value RichTextEmailAddress
+			return &value, json.Unmarshal(raw, &value)
+		case "phone_number":
+			var value RichTextPhoneNumber
+			return &value, json.Unmarshal(raw, &value)
+		case "bank_card_number":
+			var value RichTextBankCardNumber
+			return &value, json.Unmarshal(raw, &value)
+		case "mention":
+			var value RichTextMention
+			return &value, json.Unmarshal(raw, &value)
+		case "hashtag":
+			var value RichTextHashtag
+			return &value, json.Unmarshal(raw, &value)
+		case "cashtag":
+			var value RichTextCashtag
+			return &value, json.Unmarshal(raw, &value)
+		case "bot_command":
+			var value RichTextBotCommand
+			return &value, json.Unmarshal(raw, &value)
+		case "anchor":
+			var value RichTextAnchor
+			return &value, json.Unmarshal(raw, &value)
+		case "anchor_link":
+			var value RichTextAnchorLink
+			return &value, json.Unmarshal(raw, &value)
+		case "reference":
+			var value RichTextReference
+			return &value, json.Unmarshal(raw, &value)
+		case "reference_link":
+			var value RichTextReferenceLink
+			return &value, json.Unmarshal(raw, &value)
+		default:
+			return nil, fmt.Errorf("unknown RichText discriminator %q", typeTag)
+		}
+	default:
+		return nil, fmt.Errorf("unknown RichText JSON shape")
+	}
+}
+
+func decodeRichTextSlice(raw json.RawMessage) ([]RichText, error) {
+	rawItems, err := decodeRawSlice(raw)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]RichText, 0, len(rawItems))
+	for _, item := range rawItems {
+		value, err := decodeRichText(item)
 		if err != nil {
 			return nil, err
 		}
@@ -1455,6 +1888,321 @@ func (value *InlineQueryResultVoice) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+func (value *InputPollOption) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "media")
+	if err != nil {
+		return err
+	}
+	type alias InputPollOption
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputPollOption(temp)
+	if raw, ok := union["media"]; ok {
+		decoded, err := decodeInputPollOptionMedia(raw)
+		if err != nil {
+			return err
+		}
+		value.Media = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockBlockQuotation) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks", "credit")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockBlockQuotation
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockBlockQuotation(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeInputRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	if raw, ok := union["credit"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Credit = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockCollage) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockCollage
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockCollage(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeInputRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockDetails) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "summary", "blocks")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockDetails
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockDetails(temp)
+	if raw, ok := union["summary"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Summary = decoded
+	}
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeInputRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockFooter) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockFooter
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockFooter(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockListItem) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockListItem
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockListItem(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeInputRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockParagraph) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockParagraph
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockParagraph(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockPreformatted) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockPreformatted
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockPreformatted(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockPullQuotation) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text", "credit")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockPullQuotation
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockPullQuotation(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	if raw, ok := union["credit"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Credit = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockSectionHeading) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockSectionHeading
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockSectionHeading(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockSlideshow) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockSlideshow
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockSlideshow(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeInputRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockTable) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "caption")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockTable
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockTable(temp)
+	if raw, ok := union["caption"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Caption = decoded
+	}
+	return nil
+}
+
+func (value *InputRichBlockThinking) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockThinking
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockThinking(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *InputRichMessage) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks")
+	if err != nil {
+		return err
+	}
+	type alias InputRichMessage
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichMessage(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeInputRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
 func (value *Message) UnmarshalJSON(data []byte) error {
 	union, base, err := splitUnionFields(data, "forward_origin", "pinned_message")
 	if err != nil {
@@ -1553,6 +2301,48 @@ func (value *PaidMediaInfo) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+func (value *PollOptionAdded) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "poll_message")
+	if err != nil {
+		return err
+	}
+	type alias PollOptionAdded
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = PollOptionAdded(temp)
+	if raw, ok := union["poll_message"]; ok {
+		decoded, err := decodeMaybeInaccessibleMessage(raw)
+		if err != nil {
+			return err
+		}
+		value.PollMessage = decoded
+	}
+	return nil
+}
+
+func (value *PollOptionDeleted) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "poll_message")
+	if err != nil {
+		return err
+	}
+	type alias PollOptionDeleted
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = PollOptionDeleted(temp)
+	if raw, ok := union["poll_message"]; ok {
+		decoded, err := decodeMaybeInaccessibleMessage(raw)
+		if err != nil {
+			return err
+		}
+		value.PollMessage = decoded
+	}
+	return nil
+}
+
 func (value *ReactionCount) UnmarshalJSON(data []byte) error {
 	union, base, err := splitUnionFields(data, "type")
 	if err != nil {
@@ -1570,6 +2360,811 @@ func (value *ReactionCount) UnmarshalJSON(data []byte) error {
 			return err
 		}
 		value.Type = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockBlockQuotation) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks", "credit")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockBlockQuotation
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockBlockQuotation(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	if raw, ok := union["credit"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Credit = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockCaption) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text", "credit")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockCaption
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockCaption(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	if raw, ok := union["credit"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Credit = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockCollage) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockCollage
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockCollage(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockDetails) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "summary", "blocks")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockDetails
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockDetails(temp)
+	if raw, ok := union["summary"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Summary = decoded
+	}
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockFooter) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockFooter
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockFooter(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockListItem) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockListItem
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockListItem(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockParagraph) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockParagraph
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockParagraph(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockPreformatted) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockPreformatted
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockPreformatted(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockPullQuotation) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text", "credit")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockPullQuotation
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockPullQuotation(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	if raw, ok := union["credit"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Credit = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockSectionHeading) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockSectionHeading
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockSectionHeading(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockSlideshow) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockSlideshow
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockSlideshow(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockTable) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "caption")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockTable
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockTable(temp)
+	if raw, ok := union["caption"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Caption = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockTableCell) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockTableCell
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockTableCell(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichBlockThinking) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockThinking
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockThinking(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichMessage) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "blocks")
+	if err != nil {
+		return err
+	}
+	type alias RichMessage
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichMessage(temp)
+	if raw, ok := union["blocks"]; ok {
+		decoded, err := decodeRichBlockSlice(raw)
+		if err != nil {
+			return err
+		}
+		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *RichTextAnchorLink) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextAnchorLink
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextAnchorLink(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextBankCardNumber) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextBankCardNumber
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextBankCardNumber(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextBold) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextBold
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextBold(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextBotCommand) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextBotCommand
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextBotCommand(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextCashtag) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextCashtag
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextCashtag(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextCode) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextCode
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextCode(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextDateTime) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextDateTime
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextDateTime(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextEmailAddress) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextEmailAddress
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextEmailAddress(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextHashtag) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextHashtag
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextHashtag(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextItalic) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextItalic
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextItalic(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextMarked) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextMarked
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextMarked(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextMention) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextMention
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextMention(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextPhoneNumber) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextPhoneNumber
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextPhoneNumber(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextReference) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextReference
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextReference(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextReferenceLink) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextReferenceLink
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextReferenceLink(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextSpoiler) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextSpoiler
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextSpoiler(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextStrikethrough) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextStrikethrough
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextStrikethrough(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextSubscript) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextSubscript
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextSubscript(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextSuperscript) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextSuperscript
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextSuperscript(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextTextMention) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextTextMention
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextTextMention(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextUnderline) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextUnderline
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextUnderline(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	return nil
+}
+
+func (value *RichTextUrl) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichTextUrl
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichTextUrl(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
 	}
 	return nil
 }

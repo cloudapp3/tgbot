@@ -11,16 +11,19 @@ OFFICIAL_BOT_API_URL = "https://core.telegram.org/bots/api"
 
 
 def fetch_html(url: str) -> str:
-    curl = subprocess.run(
-        ["curl", "-fsSL", url],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if curl.returncode == 0 and curl.stdout:
-        return curl.stdout
+    try:
+        curl = subprocess.run(
+            ["curl", "-fsSL", "--connect-timeout", "10", "--max-time", "30", url],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if curl.returncode == 0 and curl.stdout:
+            return curl.stdout
+    except OSError:
+        pass
 
-    with urllib.request.urlopen(url) as response:
+    with urllib.request.urlopen(url, timeout=30) as response:
         return response.read().decode("utf-8", errors="ignore")
 
 
@@ -182,6 +185,9 @@ def main() -> int:
 
     version, version_date = extract_latest_version(html)
     official_types, official_methods = parse_official_schema(html)
+    if version == "unknown" or not official_types or not official_methods:
+        print("Coverage error: downloaded content is not a valid Telegram Bot API document.", file=sys.stderr)
+        return 2
     result = compare(Path(args.repo_root), official_types, official_methods)
 
     print(f"Official source: {args.url}")

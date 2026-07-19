@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/cloudapp3/tgbot"
 	"github.com/cloudapp3/tgbot/ext"
@@ -19,6 +20,9 @@ func main() {
 	}
 	if token == "" {
 		log.Fatal("BOT_TOKEN is required")
+	}
+	if secret == "" {
+		log.Fatal("WEBHOOK_SECRET is required")
 	}
 
 	bot, err := tgbot.NewBot(token)
@@ -46,6 +50,15 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/telegram/webhook", app.WebhookHandler(secret))
 
+	server := &http.Server{
+		Addr:              addr,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      45 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
 	log.Printf("listening on %s", addr)
-	log.Fatal(http.ListenAndServe(addr, mux))
+	log.Fatal(server.ListenAndServe())
 }

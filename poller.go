@@ -85,13 +85,15 @@ type UpdatePoller struct {
 	retryDelay          time.Duration
 	nonBlockingDispatch bool
 
-	updates chan Update
-	errors  chan error
-	done    chan struct{}
+	updates     chan Update
+	errors      chan error
+	done        chan struct{}
+	sinkChanged chan struct{}
 
 	mu               sync.RWMutex
 	subscribers      []*subscriber
 	nextSubscriberID uint64
+	updatesEnabled   bool
 	closed           bool
 
 	startOnce sync.Once
@@ -103,9 +105,12 @@ type subscriber struct {
 	id     uint64
 	filter UpdateFilter
 	ch     chan Update
+	done   chan struct{}
 
-	mu     sync.RWMutex
-	closed bool
+	mu        sync.Mutex
+	closed    bool
+	sends     sync.WaitGroup
+	closeOnce sync.Once
 }
 
 // WithPollerParams overrides the base getUpdates parameters used by the poller.
@@ -187,6 +192,7 @@ func NewUpdatePoller(bot *Bot, opts ...UpdatePollerOption) (*UpdatePoller, error
 		errorBuffer:  defaultUpdatePollerErrorBuffer,
 		retryDelay:   defaultUpdatePollerRetryDelay,
 		done:         make(chan struct{}),
+		sinkChanged:  make(chan struct{}, 1),
 	}
 	for _, opt := range opts {
 		if opt != nil {
@@ -255,12 +261,24 @@ func (poller *UpdatePoller) Done() <-chan struct{} {
 	return poller.done
 }
 
-// Updates returns the fan-out channel containing every update.
+// Updates enables and returns the fan-out channel containing every update.
 func (poller *UpdatePoller) Updates() <-chan Update {
 	if poller == nil {
 		return nil
 	}
-	return poller.updates
+
+	poller.mu.Lock()
+	enabled := !poller.updatesEnabled && !poller.closed
+	if enabled {
+		poller.updatesEnabled = true
+	}
+	updates := poller.updates
+	poller.mu.Unlock()
+
+	if enabled {
+		poller.signalSinkChanged()
+	}
+	return updates
 }
 
 // Errors returns polling errors. Errors are dropped when the channel buffer is full.
@@ -295,17 +313,20 @@ func (poller *UpdatePoller) SubscribeHandle(buffer int, filter UpdateFilter) *Up
 	sub := &subscriber{
 		filter: filter,
 		ch:     make(chan Update, buffer),
+		done:   make(chan struct{}),
 	}
 
 	poller.mu.Lock()
-	defer poller.mu.Unlock()
 	if poller.closed {
+		poller.mu.Unlock()
 		sub.close()
 		return &UpdateSubscription{poller: poller, sub: sub}
 	}
 	poller.nextSubscriberID++
 	sub.id = poller.nextSubscriberID
 	poller.subscribers = append(poller.subscribers, sub)
+	poller.mu.Unlock()
+	poller.signalSinkChanged()
 	return &UpdateSubscription{poller: poller, sub: sub}
 }
 
@@ -336,6 +357,10 @@ func (poller *UpdatePoller) SubscribeTypesHandle(buffer int, updateTypes ...Upda
 func (poller *UpdatePoller) loop(ctx context.Context) {
 	params := cloneGetUpdatesParams(poller.params)
 	for {
+		if !poller.waitForSink(ctx) {
+			return
+		}
+
 		updates, err := poller.bot.GetUpdates(ctx, &params)
 		if err != nil {
 			if ctx.Err() != nil {
@@ -349,26 +374,52 @@ func (poller *UpdatePoller) loop(ctx context.Context) {
 		}
 
 		for _, update := range updates {
+			for {
+				if !poller.waitForSink(ctx) {
+					return
+				}
+				processed, keepRunning := poller.dispatchToSinks(ctx, update)
+				if !keepRunning {
+					return
+				}
+				if processed {
+					break
+				}
+			}
 			if update.UpdateID >= params.Offset {
 				params.Offset = update.UpdateID + 1
-			}
-			if !poller.dispatch(ctx, update) {
-				return
 			}
 		}
 	}
 }
 
 func (poller *UpdatePoller) dispatch(ctx context.Context, update Update) bool {
-	if !poller.sendUpdate(ctx, poller.updates, update, "updates", 0) {
-		return false
+	_, keepRunning := poller.dispatchToSinks(ctx, update)
+	return keepRunning
+}
+
+func (poller *UpdatePoller) dispatchToSinks(ctx context.Context, update Update) (bool, bool) {
+	updatesEnabled, subscribers := poller.snapshotSinks()
+	if updatesEnabled && !poller.sendUpdate(ctx, poller.updates, update, "updates", 0) {
+		return false, false
 	}
-	for _, sub := range poller.matchingSubscribers(update) {
-		if !sub.send(ctx, poller, update) {
-			return false
+	processed := updatesEnabled
+	for _, sub := range subscribers {
+		matches, active := sub.matches(update)
+		if !active {
+			continue
 		}
+		if !matches {
+			processed = true
+			continue
+		}
+		accepted, keepRunning := sub.send(ctx, poller, update)
+		if !keepRunning {
+			return processed, false
+		}
+		processed = processed || accepted
 	}
-	return true
+	return processed, true
 }
 
 func (poller *UpdatePoller) sendUpdate(ctx context.Context, ch chan Update, update Update, target string, subscriberID uint64) bool {
@@ -401,20 +452,11 @@ func (poller *UpdatePoller) sendUpdate(ctx context.Context, ch chan Update, upda
 	}
 }
 
-func (poller *UpdatePoller) matchingSubscribers(update Update) []*subscriber {
+func (poller *UpdatePoller) snapshotSinks() (bool, []*subscriber) {
 	poller.mu.RLock()
 	defer poller.mu.RUnlock()
 
-	subs := make([]*subscriber, 0, len(poller.subscribers))
-	for _, sub := range poller.subscribers {
-		if sub == nil {
-			continue
-		}
-		if sub.filter == nil || sub.filter(update) {
-			subs = append(subs, sub)
-		}
-	}
-	return subs
+	return poller.updatesEnabled, append([]*subscriber(nil), poller.subscribers...)
 }
 
 func (poller *UpdatePoller) unsubscribe(target *subscriber) {
@@ -444,6 +486,34 @@ func (poller *UpdatePoller) emitError(err error) {
 	}
 }
 
+func (poller *UpdatePoller) waitForSink(ctx context.Context) bool {
+	for {
+		poller.mu.RLock()
+		hasSink := poller.updatesEnabled || len(poller.subscribers) > 0
+		closed := poller.closed
+		poller.mu.RUnlock()
+		if closed {
+			return false
+		}
+		if hasSink {
+			return true
+		}
+
+		select {
+		case <-ctx.Done():
+			return false
+		case <-poller.sinkChanged:
+		}
+	}
+}
+
+func (poller *UpdatePoller) signalSinkChanged() {
+	select {
+	case poller.sinkChanged <- struct{}{}:
+	default:
+	}
+}
+
 func (poller *UpdatePoller) shutdown() {
 	poller.mu.Lock()
 	if poller.closed {
@@ -468,29 +538,82 @@ func (poller *UpdatePoller) shutdown() {
 	close(done)
 }
 
-func (sub *subscriber) send(ctx context.Context, poller *UpdatePoller, update Update) bool {
+func (sub *subscriber) send(ctx context.Context, poller *UpdatePoller, update Update) (bool, bool) {
 	if sub == nil || poller == nil {
-		return true
+		return false, true
 	}
-	sub.mu.RLock()
-	defer sub.mu.RUnlock()
+
+	sub.mu.Lock()
 	if sub.closed {
-		return true
+		sub.mu.Unlock()
+		return false, true
 	}
-	return poller.sendUpdate(ctx, sub.ch, update, "subscription", sub.id)
+	sub.sends.Add(1)
+	sub.mu.Unlock()
+	defer sub.sends.Done()
+
+	if poller.nonBlockingDispatch {
+		select {
+		case sub.ch <- update:
+			return true, true
+		case <-sub.done:
+			return false, true
+		case <-ctx.Done():
+			return false, false
+		default:
+			poller.emitError(&UpdateDispatchError{
+				UpdateID:     update.UpdateID,
+				UpdateType:   update.Type(),
+				Target:       "subscription",
+				SubscriberID: sub.id,
+			})
+			return true, true
+		}
+	}
+
+	select {
+	case sub.ch <- update:
+		return true, true
+	case <-sub.done:
+		return false, true
+	case <-ctx.Done():
+		return false, false
+	}
 }
 
 func (sub *subscriber) close() {
 	if sub == nil {
 		return
 	}
-	sub.mu.Lock()
-	defer sub.mu.Unlock()
-	if sub.closed {
-		return
+	sub.closeOnce.Do(func() {
+		sub.mu.Lock()
+		sub.closed = true
+		close(sub.done)
+		sub.mu.Unlock()
+
+		sub.sends.Wait()
+		close(sub.ch)
+	})
+}
+
+func (sub *subscriber) matches(update Update) (bool, bool) {
+	if sub == nil {
+		return false, false
 	}
-	sub.closed = true
-	close(sub.ch)
+
+	sub.mu.Lock()
+	closed := sub.closed
+	filter := sub.filter
+	sub.mu.Unlock()
+	if closed {
+		return false, false
+	}
+	matches := filter == nil || filter(update)
+
+	sub.mu.Lock()
+	active := !sub.closed
+	sub.mu.Unlock()
+	return matches, active
 }
 
 func cloneGetUpdatesParams(params GetUpdatesParams) GetUpdatesParams {

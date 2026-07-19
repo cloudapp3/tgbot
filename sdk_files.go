@@ -31,7 +31,8 @@ func FileFromPath(path string) InputFile {
 	return InputFile{FilePath: trimmed, FileName: filepath.Base(trimmed)}
 }
 
-// FileFromReader creates an InputFile that uploads from a reader.
+// FileFromReader creates an InputFile that uploads from a reader. If the reader
+// also implements io.Closer, an interrupted upload may close it to unblock Read.
 func FileFromReader(name string, reader io.Reader) InputFile {
 	return InputFile{FileName: strings.TrimSpace(name), Reader: reader}
 }

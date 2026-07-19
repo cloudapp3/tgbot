@@ -13,6 +13,7 @@ const (
 	UpdateTypeBusinessMessage         UpdateType = "business_message"
 	UpdateTypeEditedBusinessMessage   UpdateType = "edited_business_message"
 	UpdateTypeDeletedBusinessMessages UpdateType = "deleted_business_messages"
+	UpdateTypeGuestMessage            UpdateType = "guest_message"
 	UpdateTypeMessageReaction         UpdateType = "message_reaction"
 	UpdateTypeMessageReactionCount    UpdateType = "message_reaction_count"
 	UpdateTypeInlineQuery             UpdateType = "inline_query"
@@ -28,6 +29,8 @@ const (
 	UpdateTypeChatJoinRequest         UpdateType = "chat_join_request"
 	UpdateTypeChatBoost               UpdateType = "chat_boost"
 	UpdateTypeRemovedChatBoost        UpdateType = "removed_chat_boost"
+	UpdateTypeManagedBot              UpdateType = "managed_bot"
+	UpdateTypeSubscription            UpdateType = "subscription"
 )
 
 // AllUpdateTypes lists every currently supported Telegram update type.
@@ -40,6 +43,7 @@ var AllUpdateTypes = []UpdateType{
 	UpdateTypeBusinessMessage,
 	UpdateTypeEditedBusinessMessage,
 	UpdateTypeDeletedBusinessMessages,
+	UpdateTypeGuestMessage,
 	UpdateTypeMessageReaction,
 	UpdateTypeMessageReactionCount,
 	UpdateTypeInlineQuery,
@@ -55,6 +59,8 @@ var AllUpdateTypes = []UpdateType{
 	UpdateTypeChatJoinRequest,
 	UpdateTypeChatBoost,
 	UpdateTypeRemovedChatBoost,
+	UpdateTypeManagedBot,
+	UpdateTypeSubscription,
 }
 
 // Type returns the concrete update type.
@@ -79,6 +85,8 @@ func (update *Update) Type() UpdateType {
 		return UpdateTypeEditedBusinessMessage
 	case update.DeletedBusinessMessages != nil:
 		return UpdateTypeDeletedBusinessMessages
+	case update.GuestMessage != nil:
+		return UpdateTypeGuestMessage
 	case update.MessageReaction != nil:
 		return UpdateTypeMessageReaction
 	case update.MessageReactionCount != nil:
@@ -109,6 +117,10 @@ func (update *Update) Type() UpdateType {
 		return UpdateTypeChatBoost
 	case update.RemovedChatBoost != nil:
 		return UpdateTypeRemovedChatBoost
+	case update.ManagedBot != nil:
+		return UpdateTypeManagedBot
+	case update.Subscription != nil:
+		return UpdateTypeSubscription
 	default:
 		return UpdateTypeUnknown
 	}
@@ -136,6 +148,8 @@ func (update *Update) Payload() any {
 		return update.EditedBusinessMessage
 	case UpdateTypeDeletedBusinessMessages:
 		return update.DeletedBusinessMessages
+	case UpdateTypeGuestMessage:
+		return update.GuestMessage
 	case UpdateTypeMessageReaction:
 		return update.MessageReaction
 	case UpdateTypeMessageReactionCount:
@@ -166,6 +180,10 @@ func (update *Update) Payload() any {
 		return update.ChatBoost
 	case UpdateTypeRemovedChatBoost:
 		return update.RemovedChatBoost
+	case UpdateTypeManagedBot:
+		return update.ManagedBot
+	case UpdateTypeSubscription:
+		return update.Subscription
 	default:
 		return nil
 	}
@@ -189,6 +207,8 @@ func (update *Update) EffectiveMessage() *Message {
 		return update.BusinessMessage
 	case update.EditedBusinessMessage != nil:
 		return update.EditedBusinessMessage
+	case update.GuestMessage != nil:
+		return update.GuestMessage
 	default:
 		return nil
 	}

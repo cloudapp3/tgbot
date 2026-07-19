@@ -24,7 +24,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	poller, err := bot.StartUpdatePoller(ctx,
+	poller, err := tgbot.NewUpdatePoller(bot,
 		tgbot.WithPollerParams(tgbot.GetUpdatesParams{
 			Timeout: 25,
 			Limit:   100,
@@ -43,6 +43,7 @@ func main() {
 	callbackSub := poller.SubscribeTypesHandle(16, tgbot.UpdateTypeCallbackQuery)
 	defer callbackSub.Unsubscribe()
 	callbackCh := callbackSub.Updates()
+	poller.Start(ctx)
 
 	go func() {
 		for err := range poller.Errors() {

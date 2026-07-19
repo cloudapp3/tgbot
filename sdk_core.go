@@ -14,12 +14,16 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
 const (
 	defaultBotAPIURL           = "https://api.telegram.org"
-	defaultBotHTTPTimeout      = 8 * time.Second
+	defaultBotRequestTimeout   = 30 * time.Second
+	defaultBotUploadTimeout    = 10 * time.Minute
+	defaultBotLongPollGrace    = 5 * time.Second
 	defaultBotResponseBodySize = int64(4 << 20)
 )
 
@@ -28,10 +32,11 @@ type BotOption func(*Bot)
 
 // Bot is a generic Telegram Bot API client used by API wrappers.
 type Bot struct {
-	token  string
-	apiURL string
-	client *http.Client
-	debug  bool
+	token            string
+	apiURL           string
+	client           *http.Client
+	customHTTPClient bool
+	debug            bool
 }
 
 // APIResponse is the Telegram Bot API response envelope.
@@ -93,6 +98,7 @@ func WithHTTPClient(client *http.Client) BotOption {
 	return func(bot *Bot) {
 		if client != nil {
 			bot.client = client
+			bot.customHTTPClient = true
 		}
 	}
 }
@@ -124,7 +130,7 @@ func NewBot(token string, opts ...BotOption) (*Bot, error) {
 	bot := &Bot{
 		token:  trimmedToken,
 		apiURL: defaultBotAPIURL,
-		client: &http.Client{Timeout: defaultBotHTTPTimeout},
+		client: &http.Client{},
 	}
 	for _, opt := range opts {
 		if opt != nil {
@@ -132,7 +138,8 @@ func NewBot(token string, opts ...BotOption) (*Bot, error) {
 		}
 	}
 	if bot.client == nil {
-		bot.client = &http.Client{Timeout: defaultBotHTTPTimeout}
+		bot.client = &http.Client{}
+		bot.customHTTPClient = false
 	}
 	return bot, nil
 }
@@ -168,24 +175,33 @@ func (bot *Bot) call(ctx context.Context, method string, params any, result any)
 
 	httpMethod := http.MethodPost
 	var (
-		bodyReader  io.Reader
+		body        *botRequestBody
 		contentType string
 	)
 	if isNilValue(params) {
 		httpMethod = http.MethodGet
-		bodyReader = nil
 	} else {
-		encoded, encodedContentType, err := encodeBotRequestBody(params)
+		encoded, err := encodeBotRequestBody(params)
 		if err != nil {
 			return err
 		}
-		contentType = encodedContentType
-		bodyReader = bytes.NewReader(encoded)
+		body = encoded
+		contentType = encoded.contentType
 	}
 
+	ctx, cancel := bot.withDefaultRequestTimeout(ctx, methodName, params, body != nil && body.multipart != nil)
+	defer cancel()
+
 	requestURL := fmt.Sprintf("%s/bot%s/%s", bot.apiURL, bot.token, methodName)
+	var bodyReader io.Reader
+	if body != nil {
+		bodyReader = body.reader
+	}
 	request, err := http.NewRequestWithContext(ctx, httpMethod, requestURL, bodyReader)
 	if err != nil {
+		if body != nil {
+			_ = body.finish()
+		}
 		return fmt.Errorf("build telegram request: %w", err)
 	}
 	if httpMethod == http.MethodPost {
@@ -195,37 +211,47 @@ func (bot *Bot) call(ctx context.Context, method string, params any, result any)
 		request.Header.Set("Content-Type", contentType)
 	}
 
-	response, err := bot.client.Do(request)
-	if err != nil {
-		return fmt.Errorf("send telegram request: %w", err)
+	response, requestErr := bot.client.Do(request)
+	var bodyErr error
+	if body != nil {
+		bodyErr = body.finish()
+	}
+	if meaningfulMultipartError(bodyErr, ctx) {
+		if response != nil && response.Body != nil {
+			_ = response.Body.Close()
+		}
+		return fmt.Errorf("stream telegram multipart request: %w", bodyErr)
+	}
+	if requestErr != nil {
+		return fmt.Errorf("send telegram request: %w", requestErr)
 	}
 	defer response.Body.Close()
 
-	body, err := io.ReadAll(io.LimitReader(response.Body, defaultBotResponseBodySize))
+	responseBody, err := io.ReadAll(io.LimitReader(response.Body, defaultBotResponseBodySize))
 	if err != nil {
 		return fmt.Errorf("read telegram response: %w", err)
 	}
 
 	var envelope APIResponse
-	if len(body) > 0 {
-		_ = json.Unmarshal(body, &envelope)
+	if len(responseBody) > 0 {
+		_ = json.Unmarshal(responseBody, &envelope)
 	}
 
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return buildBotAPIError(response.StatusCode, envelope, body)
+		return buildBotAPIError(response.StatusCode, envelope, responseBody)
 	}
-	if len(body) == 0 {
+	if len(responseBody) == 0 {
 		if bot.debug {
 			fmt.Printf("tg debug: %s returned empty body\n", methodName)
 		}
 		return nil
 	}
 
-	if err := json.Unmarshal(body, &envelope); err != nil {
+	if err := json.Unmarshal(responseBody, &envelope); err != nil {
 		return fmt.Errorf("decode telegram envelope: %w", err)
 	}
 	if !envelope.OK {
-		return buildBotAPIError(response.StatusCode, envelope, body)
+		return buildBotAPIError(response.StatusCode, envelope, responseBody)
 	}
 	if result == nil || len(envelope.Result) == 0 {
 		return nil
@@ -242,46 +268,188 @@ func (bot *Bot) call(ctx context.Context, method string, params any, result any)
 	return nil
 }
 
+func (bot *Bot) withDefaultRequestTimeout(ctx context.Context, method string, params any, upload bool) (context.Context, context.CancelFunc) {
+	if _, hasDeadline := ctx.Deadline(); hasDeadline || bot.customHTTPClient {
+		return ctx, func() {}
+	}
+
+	timeout := defaultBotRequestTimeout
+	if upload {
+		timeout = defaultBotUploadTimeout
+	} else if method == "getUpdates" {
+		if telegramTimeout := telegramRequestTimeout(params); telegramTimeout > 0 {
+			timeout = telegramTimeout + defaultBotLongPollGrace
+		}
+	}
+	return context.WithTimeout(ctx, timeout)
+}
+
+func telegramRequestTimeout(params any) time.Duration {
+	value := reflect.ValueOf(params)
+	for value.IsValid() && (value.Kind() == reflect.Interface || value.Kind() == reflect.Ptr) {
+		if value.IsNil() {
+			return 0
+		}
+		value = value.Elem()
+	}
+	if !value.IsValid() {
+		return 0
+	}
+
+	var timeoutValue reflect.Value
+	switch value.Kind() {
+	case reflect.Struct:
+		typ := value.Type()
+		for i := 0; i < typ.NumField(); i++ {
+			jsonName, _ := parseJSONTag(typ.Field(i).Tag.Get("json"), typ.Field(i).Name)
+			if jsonName == "timeout" {
+				timeoutValue = value.Field(i)
+				break
+			}
+		}
+	case reflect.Map:
+		if value.Type().Key().Kind() == reflect.String {
+			timeoutValue = value.MapIndex(reflect.ValueOf("timeout").Convert(value.Type().Key()))
+		}
+	}
+
+	seconds, ok := positiveSeconds(timeoutValue)
+	if !ok {
+		return 0
+	}
+	const maxTimeoutSeconds = int64((1<<63-1)/int64(time.Second)) - int64(defaultBotLongPollGrace/time.Second)
+	if seconds > maxTimeoutSeconds {
+		seconds = maxTimeoutSeconds
+	}
+	return time.Duration(seconds) * time.Second
+}
+
+func positiveSeconds(value reflect.Value) (int64, bool) {
+	for value.IsValid() && (value.Kind() == reflect.Interface || value.Kind() == reflect.Ptr) {
+		if value.IsNil() {
+			return 0, false
+		}
+		value = value.Elem()
+	}
+	if !value.IsValid() {
+		return 0, false
+	}
+
+	var seconds int64
+	switch value.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		seconds = value.Int()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		unsigned := value.Uint()
+		if unsigned > uint64(1<<63-1) {
+			return 0, false
+		}
+		seconds = int64(unsigned)
+	case reflect.Float32, reflect.Float64:
+		floating := value.Float()
+		if floating > float64(1<<63-1) {
+			return 0, false
+		}
+		seconds = int64(floating)
+	default:
+		return 0, false
+	}
+	return seconds, seconds > 0
+}
+
 type botUploadPart struct {
 	formField string
 	fileName  string
+	filePath  string
 	reader    io.Reader
-	closer    io.Closer
 }
 
-func encodeBotRequestBody(params any) ([]byte, string, error) {
+type botRequestBody struct {
+	reader      io.Reader
+	contentType string
+	multipart   *multipartRequestBody
+}
+
+func (body *botRequestBody) finish() error {
+	if body == nil || body.multipart == nil {
+		return nil
+	}
+	return body.multipart.finish()
+}
+
+type multipartRequestBody struct {
+	reader    *io.PipeReader
+	done      <-chan error
+	abort     func()
+	completed atomic.Bool
+}
+
+func (body *multipartRequestBody) finish() error {
+	if body == nil {
+		return nil
+	}
+	_ = body.reader.Close()
+	if body.completed.Load() {
+		return <-body.done
+	}
+	select {
+	case err := <-body.done:
+		return err
+	default:
+		if body.abort != nil {
+			go body.abort()
+		}
+		return nil
+	}
+}
+
+func meaningfulMultipartError(err error, ctx context.Context) bool {
+	if err == nil || errors.Is(err, io.ErrClosedPipe) {
+		return false
+	}
+	return ctx.Err() == nil || !errors.Is(err, ctx.Err())
+}
+
+func encodeBotRequestBody(params any) (*botRequestBody, error) {
 	payload, uploads, ok, err := buildPayloadFromParams(params)
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 
 	if !ok {
 		encoded, marshalErr := json.Marshal(params)
 		if marshalErr != nil {
-			return nil, "", fmt.Errorf("marshal telegram params: %w", marshalErr)
+			return nil, fmt.Errorf("marshal telegram params: %w", marshalErr)
 		}
 		if len(encoded) == 0 {
 			encoded = []byte("{}")
 		}
-		return encoded, "application/json", nil
+		return &botRequestBody{
+			reader:      bytes.NewReader(encoded),
+			contentType: "application/json",
+		}, nil
 	}
 
 	if len(uploads) == 0 {
 		encoded, marshalErr := json.Marshal(payload)
 		if marshalErr != nil {
-			return nil, "", fmt.Errorf("marshal telegram params: %w", marshalErr)
+			return nil, fmt.Errorf("marshal telegram params: %w", marshalErr)
 		}
 		if len(encoded) == 0 {
 			encoded = []byte("{}")
 		}
-		return encoded, "application/json", nil
+		return &botRequestBody{
+			reader:      bytes.NewReader(encoded),
+			contentType: "application/json",
+		}, nil
 	}
 
-	formBody, contentType, err := buildMultipartBody(payload, uploads)
-	if err != nil {
-		return nil, "", err
-	}
-	return formBody, contentType, nil
+	multipartBody, contentType := buildMultipartBody(payload, uploads)
+	return &botRequestBody{
+		reader:      multipartBody.reader,
+		contentType: contentType,
+		multipart:   multipartBody,
+	}, nil
 }
 
 func buildPayloadFromParams(params any) (map[string]any, []botUploadPart, bool, error) {
@@ -443,16 +611,42 @@ func joinFieldPath(base, child string) string {
 	return base + "." + child
 }
 
-func buildMultipartBody(payload map[string]any, uploads []botUploadPart) ([]byte, string, error) {
-	for _, upload := range uploads {
-		if upload.closer != nil {
-			defer upload.closer.Close()
-		}
+func buildMultipartBody(payload map[string]any, uploads []botUploadPart) (*multipartRequestBody, string) {
+	reader, pipeWriter := io.Pipe()
+	writer := multipart.NewWriter(pipeWriter)
+	contentType := writer.FormDataContentType()
+	done := make(chan error, 1)
+	var abortOnce sync.Once
+	abort := func() {
+		abortOnce.Do(func() {
+			for _, upload := range uploads {
+				closer, ok := upload.reader.(io.Closer)
+				if ok && closer != nil {
+					_ = closer.Close()
+				}
+			}
+		})
 	}
 
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
+	body := &multipartRequestBody{reader: reader, done: done, abort: abort}
+	go func() {
+		err := writeMultipartBody(writer, payload, uploads)
+		if err == nil {
+			err = writer.Close()
+		}
+		body.completed.Store(true)
+		if err != nil {
+			_ = pipeWriter.CloseWithError(err)
+		} else {
+			_ = pipeWriter.Close()
+		}
+		done <- err
+	}()
 
+	return body, contentType
+}
+
+func writeMultipartBody(writer *multipart.Writer, payload map[string]any, uploads []botUploadPart) error {
 	keys := make([]string, 0, len(payload))
 	for key := range payload {
 		keys = append(keys, key)
@@ -461,28 +655,42 @@ func buildMultipartBody(payload map[string]any, uploads []botUploadPart) ([]byte
 	for _, key := range keys {
 		valueText, err := stringifyMultipartValue(payload[key])
 		if err != nil {
-			return nil, "", fmt.Errorf("encode multipart field %s: %w", key, err)
+			return fmt.Errorf("encode multipart field %s: %w", key, err)
 		}
 		if err := writer.WriteField(key, valueText); err != nil {
-			return nil, "", fmt.Errorf("write multipart field %s: %w", key, err)
+			return fmt.Errorf("write multipart field %s: %w", key, err)
 		}
 	}
 
 	for _, upload := range uploads {
 		part, err := writer.CreateFormFile(upload.formField, upload.fileName)
 		if err != nil {
-			return nil, "", fmt.Errorf("create multipart file %s: %w", upload.formField, err)
+			return fmt.Errorf("create multipart file %s: %w", upload.formField, err)
 		}
-		if _, err := io.Copy(part, upload.reader); err != nil {
-			return nil, "", fmt.Errorf("write multipart file %s: %w", upload.formField, err)
+
+		reader := upload.reader
+		var openedFile *os.File
+		if upload.filePath != "" {
+			openedFile, err = os.Open(upload.filePath)
+			if err != nil {
+				return fmt.Errorf("open multipart file %s: %w", upload.formField, err)
+			}
+			reader = openedFile
+		}
+
+		_, copyErr := io.Copy(part, reader)
+		var closeErr error
+		if openedFile != nil {
+			closeErr = openedFile.Close()
+		}
+		if copyErr != nil {
+			return fmt.Errorf("write multipart file %s: %w", upload.formField, copyErr)
+		}
+		if closeErr != nil {
+			return fmt.Errorf("close multipart file %s: %w", upload.formField, closeErr)
 		}
 	}
-
-	if err := writer.Close(); err != nil {
-		return nil, "", fmt.Errorf("finalize multipart body: %w", err)
-	}
-
-	return body.Bytes(), writer.FormDataContentType(), nil
+	return nil
 }
 
 func inputFileAsFormValue(fieldName string, file InputFile, attachIndex int) (string, *botUploadPart, error) {
@@ -506,15 +714,17 @@ func inputFileAsFormValue(fieldName string, file InputFile, attachIndex int) (st
 
 	if strings.TrimSpace(file.FilePath) != "" {
 		path := strings.TrimSpace(file.FilePath)
-		fd, err := os.Open(path)
+		info, err := os.Stat(path)
 		if err != nil {
-			return "", nil, fmt.Errorf("open file path %s: %w", path, err)
+			return "", nil, fmt.Errorf("stat input file %s: %w", path, err)
+		}
+		if !info.Mode().IsRegular() {
+			return "", nil, fmt.Errorf("input file path %s is not a regular file", path)
 		}
 		return resultValue, &botUploadPart{
 			formField: attachKey,
 			fileName:  file.normalizedFileName(filepath.Base(path)),
-			reader:    fd,
-			closer:    fd,
+			filePath:  path,
 		}, nil
 	}
 

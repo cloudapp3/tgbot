@@ -1,6 +1,7 @@
 package main
 
 import (
+	"compress/gzip"
 	"flag"
 	"fmt"
 	"net/http"
@@ -66,7 +67,7 @@ func main() {
 
 func loadHTML(htmlPath string, url string) ([]byte, error) {
 	if htmlPath != "" {
-		return os.ReadFile(htmlPath)
+		return loadHTMLFile(htmlPath)
 	}
 
 	client := &http.Client{Timeout: 30 * time.Second}
@@ -79,6 +80,29 @@ func loadHTML(htmlPath string, url string) ([]byte, error) {
 		return nil, fmt.Errorf("download docs: unexpected status %s", resp.Status)
 	}
 	return ioReadAll(resp.Body)
+}
+
+func loadHTMLFile(path string) ([]byte, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+
+	if filepath.Ext(path) != ".gz" {
+		return ioReadAll(file)
+	}
+
+	reader, err := gzip.NewReader(file)
+	if err != nil {
+		return nil, fmt.Errorf("open gzip HTML: %w", err)
+	}
+	defer reader.Close()
+	data, err := ioReadAll(reader)
+	if err != nil {
+		return nil, fmt.Errorf("read gzip HTML: %w", err)
+	}
+	return data, nil
 }
 
 func fail(err error) {

@@ -49,6 +49,7 @@ func newGenerator(schema *schema, packageName string) *generator {
 	}
 	supportTypeNames := map[string]bool{
 		"InputFile":          true,
+		"MessageOrBool":      true,
 		"ResponseParameters": true,
 	}
 	unionParents := map[string][]string{}
@@ -101,13 +102,21 @@ func (g *generator) generateTypesFile() ([]byte, error) {
 			fmt.Fprintf(&builder, "type %s interface {\n", typeName)
 			fmt.Fprintf(&builder, "\tis%s()\n", typeName)
 			builder.WriteString("}\n\n")
+			if typeName == "RichText" {
+				builder.WriteString("// RichTextString represents the plain string form of RichText.\n")
+				builder.WriteString("type RichTextString string\n\n")
+				builder.WriteString("func (RichTextString) isRichText() {}\n\n")
+				builder.WriteString("// RichTextArray represents the recursive array form of RichText.\n")
+				builder.WriteString("type RichTextArray []RichText\n\n")
+				builder.WriteString("func (RichTextArray) isRichText() {}\n\n")
+			}
 			continue
 		}
 
 		fmt.Fprintf(&builder, "// %s maps to Telegram Bot API type %q.\n", typeName, typeName)
 		fmt.Fprintf(&builder, "type %s struct {\n", typeName)
 		for _, field := range spec.Fields {
-			goType, err := g.mapFieldType(field.TypeExpr)
+			goType, err := g.mapTypeFieldType(typeName, field)
 			if err != nil {
 				return nil, fmt.Errorf("map type field %s.%s: %w", typeName, field.Name, err)
 			}
@@ -125,6 +134,19 @@ func (g *generator) generateTypesFile() ([]byte, error) {
 	}
 
 	return format.Source([]byte(builder.String()))
+}
+
+func (g *generator) mapTypeFieldType(typeName string, field fieldSpec) (string, error) {
+	if isUploadCapableInputField(typeName, field) {
+		return "InputFile", nil
+	}
+	return g.mapFieldType(field.TypeExpr)
+}
+
+func isUploadCapableInputField(typeName string, field fieldSpec) bool {
+	return strings.HasPrefix(typeName, "Input") &&
+		strings.TrimSpace(field.TypeExpr) == "String" &&
+		strings.Contains(strings.ToLower(field.Description), "attach://")
 }
 
 func (g *generator) generateMethodsFile() ([]byte, error) {
@@ -231,8 +253,8 @@ func (g *generator) mapValueType(typeExpr string) (string, error) {
 }
 
 func (g *generator) commonUnionRoot(tokens []string) string {
-	rootName := ""
-	for _, token := range tokens {
+	candidates := map[string]bool{}
+	for index, token := range tokens {
 		if primitive := mapPrimitiveType(token); primitive != "" {
 			return ""
 		}
@@ -240,15 +262,40 @@ func (g *generator) commonUnionRoot(tokens []string) string {
 		if len(parents) == 0 {
 			return ""
 		}
-		if rootName == "" {
-			rootName = parents[0]
+		if index == 0 {
+			for _, parent := range parents {
+				candidates[parent] = true
+			}
 			continue
 		}
-		if rootName != parents[0] {
-			return ""
+
+		parentSet := make(map[string]bool, len(parents))
+		for _, parent := range parents {
+			parentSet[parent] = true
+		}
+		for candidate := range candidates {
+			if !parentSet[candidate] {
+				delete(candidates, candidate)
+			}
 		}
 	}
-	return rootName
+	if len(candidates) == 0 {
+		return ""
+	}
+
+	roots := make([]string, 0, len(candidates))
+	for candidate := range candidates {
+		roots = append(roots, candidate)
+	}
+	sort.Slice(roots, func(i, j int) bool {
+		leftSize := len(g.schema.UnionRoots[roots[i]])
+		rightSize := len(g.schema.UnionRoots[roots[j]])
+		if leftSize == rightSize {
+			return roots[i] < roots[j]
+		}
+		return leftSize < rightSize
+	})
+	return roots[0]
 }
 
 func (g *generator) zeroValue(goType string) string {

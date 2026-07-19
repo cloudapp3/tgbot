@@ -57,6 +57,7 @@ var (
 	typeTitlePattern = regexp.MustCompile(`^[A-Z][A-Za-z0-9]+$`)
 	methodTitlePat   = regexp.MustCompile(`^[a-z][A-Za-z0-9]+$`)
 	versionPattern   = regexp.MustCompile(`(?s)<h4><a class="anchor" name="[^"]+" href="#[^"]+"><i class="anchor-icon"></i></a>([^<]+)</h4>\s*<p><strong>(Bot API [^<]+)</strong></p>`)
+	optionalPattern  = regexp.MustCompile(`(?i)^Optional\s*\.`)
 )
 
 func parseSchema(htmlData []byte) (*schema, error) {
@@ -85,7 +86,7 @@ func parseSchema(htmlData []byte) (*schema, error) {
 					fields = append(fields, fieldSpec{
 						Name:        row[0],
 						TypeExpr:    row[1],
-						Required:    !strings.HasPrefix(row[2], "Optional."),
+						Required:    !isOptionalDescription(row[2]),
 						Description: row[2],
 					})
 				}
@@ -229,6 +230,10 @@ func extractDescription(body string) string {
 	return cleanText(body)
 }
 
+func isOptionalDescription(description string) bool {
+	return optionalPattern.MatchString(strings.TrimSpace(description))
+}
+
 func isTypeSection(headers []string, bodyText string, title string) bool {
 	return true
 }
@@ -242,16 +247,19 @@ func isMethodSection(headers []string, bodyText string) bool {
 
 func extractReturnsExpr(body string, bodyText string) (string, error) {
 	returnText := extractDescription(body)
-	if strings.Contains(returnText, "otherwise True is returned") || strings.Contains(returnText, "otherwise True is returned.") {
-		return "any", nil
+	if strings.Contains(returnText, "otherwise True is returned") {
+		if strings.Contains(returnText, "Message") {
+			return "MessageOrBool", nil
+		}
+		return "", fmt.Errorf("unsupported mixed return description: %q", returnText)
 	}
 	patterns := []string{
 		`(?i)returns basic information .* form of an? ([A-Z][A-Za-z0-9]+) object`,
 		`(?i)on success, the sent ([A-Z][A-Za-z0-9]+) is returned`,
 		`(?i)on success, the [a-z]+ ([A-Z][A-Za-z0-9]+) is returned`,
 		`(?i)on success, an? ([A-Z][A-Za-z0-9]+) object is returned`,
-		`(?i)on success, an array of ([A-Z][A-Za-z0-9]+) objects? .* is returned`,
-		`(?i)on success, an array of ([A-Z][A-Za-z0-9]+) .* is returned`,
+		`(?i)on success, an? ((?:array of )?[A-Z][A-Za-z0-9]+) objects? .* is returned`,
+		`(?i)on success, an? ((?:array of )?[A-Z][A-Za-z0-9]+) .* is returned`,
 		`(?i)returns the ([A-Z][A-Za-z0-9]+) of the sent message on success`,
 		`(?i)returns the uploaded ([A-Z][A-Za-z0-9]+) on success`,
 		`(?i)returns the created .* as ([A-Z][A-Za-z0-9]+) on success`,
@@ -322,6 +330,8 @@ func detectUnionRoots(types map[string]typeSpec) map[string][]string {
 	markers := []string{
 		"It can be one of",
 		"Currently, it can be one of",
+		"Currently, it can be any of the following types",
+		"Currently, it can be either",
 		"currently support the following",
 		"currently support results of the following",
 		"Currently, one of",

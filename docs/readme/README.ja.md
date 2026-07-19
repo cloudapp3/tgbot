@@ -66,6 +66,7 @@ package main
 import (
     "context"
     "net/http"
+    "time"
 
     "github.com/cloudapp3/tgbot"
     "github.com/cloudapp3/tgbot/ext"
@@ -89,7 +90,15 @@ func main() {
 
     mux := http.NewServeMux()
     mux.Handle("/telegram/webhook", app.WebhookHandler("<SECRET_TOKEN>"))
-    _ = http.ListenAndServe(":8080", mux)
+    server := &http.Server{
+        Addr:              ":8080",
+        Handler:           mux,
+        ReadHeaderTimeout: 5 * time.Second,
+        ReadTimeout:       15 * time.Second,
+        WriteTimeout:      45 * time.Second,
+        IdleTimeout:       60 * time.Second,
+    }
+    _ = server.ListenAndServe()
 }
 ```
 
@@ -104,7 +113,7 @@ func main() {
 ## 公式カバレッジ
 
 この SDK は公式 Telegram Bot API ドキュメント `https://core.telegram.org/bots/api` を基準に検証できます。
-`2026-03-06` 時点で、そのページの最新公式リリースは `Bot API 9.5` で、公開日は `2026-03-01` です。
+`2026-07-19` 時点で、そのページの最新公式リリースは `Bot API 10.2` で、公開日は `2026-07-14` です。
 
 ```bash
 python3 scripts/verify_telegram_bot_api_coverage.py

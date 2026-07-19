@@ -31,6 +31,12 @@ func (g *generator) collectUnionDecoderSpecs() []unionDecoderSpec {
 
 	result := make([]unionDecoderSpec, 0, len(rootNames))
 	for _, rootName := range rootNames {
+		if rootName == "RichText" {
+			spec := g.inferUnionDecoderSpec(rootName)
+			spec.SpecialKind = "rich_text"
+			result = append(result, spec)
+			continue
+		}
 		if rootName == "InputMessageContent" {
 			result = append(result, unionDecoderSpec{RootName: rootName, SpecialKind: "input_message_content"})
 			continue
@@ -291,9 +297,19 @@ func decodeRawSlice(raw json.RawMessage) ([]json.RawMessage, error) {
 
 func (g *generator) writeUnionDecoder(builder *strings.Builder, spec unionDecoderSpec) {
 	fmt.Fprintf(builder, "func decode%s(raw json.RawMessage) (%s, error) {\n", spec.RootName, spec.RootName)
-	builder.WriteString("\tif isJSONNull(raw) {\n")
-	builder.WriteString("\t\treturn nil, nil\n")
-	builder.WriteString("\t}\n")
+	if spec.SpecialKind == "rich_text" {
+		builder.WriteString("\ttrimmed := bytes.TrimSpace(raw)\n")
+		builder.WriteString("\tif len(trimmed) == 0 {\n")
+		builder.WriteString("\t\treturn nil, fmt.Errorf(\"RichText JSON is empty\")\n")
+		builder.WriteString("\t}\n")
+		builder.WriteString("\tif bytes.Equal(trimmed, []byte(\"null\")) {\n")
+		builder.WriteString("\t\treturn nil, nil\n")
+		builder.WriteString("\t}\n")
+	} else {
+		builder.WriteString("\tif isJSONNull(raw) {\n")
+		builder.WriteString("\t\treturn nil, nil\n")
+		builder.WriteString("\t}\n")
+	}
 	switch spec.SpecialKind {
 	case "maybe_inaccessible_message":
 		builder.WriteString("\tprobe := struct {\n")
@@ -340,6 +356,45 @@ func (g *generator) writeUnionDecoder(builder *strings.Builder, spec unionDecode
 		builder.WriteString("\t\t}\n")
 		builder.WriteString("\t}\n")
 		builder.WriteString("\treturn nil, fmt.Errorf(\"unknown input message content shape\")\n")
+	case "rich_text":
+		builder.WriteString("\tswitch trimmed[0] {\n")
+		builder.WriteString("\tcase '\"':\n")
+		builder.WriteString("\t\tvar value RichTextString\n")
+		builder.WriteString("\t\tif err := json.Unmarshal(raw, &value); err != nil {\n")
+		builder.WriteString("\t\t\treturn nil, err\n")
+		builder.WriteString("\t\t}\n")
+		builder.WriteString("\t\treturn value, nil\n")
+		builder.WriteString("\tcase '[':\n")
+		builder.WriteString("\t\trawItems, err := decodeRawSlice(raw)\n")
+		builder.WriteString("\t\tif err != nil {\n")
+		builder.WriteString("\t\t\treturn nil, err\n")
+		builder.WriteString("\t\t}\n")
+		builder.WriteString("\t\tvalue := make(RichTextArray, 0, len(rawItems))\n")
+		builder.WriteString("\t\tfor _, item := range rawItems {\n")
+		builder.WriteString("\t\t\tdecoded, err := decodeRichText(item)\n")
+		builder.WriteString("\t\t\tif err != nil {\n")
+		builder.WriteString("\t\t\t\treturn nil, err\n")
+		builder.WriteString("\t\t\t}\n")
+		builder.WriteString("\t\t\tvalue = append(value, decoded)\n")
+		builder.WriteString("\t\t}\n")
+		builder.WriteString("\t\treturn value, nil\n")
+		builder.WriteString("\tcase '{':\n")
+		fmt.Fprintf(builder, "\t\ttypeTag, err := decodeStringTag(raw, %q)\n", spec.DiscriminatorField)
+		builder.WriteString("\t\tif err != nil {\n")
+		builder.WriteString("\t\t\treturn nil, err\n")
+		builder.WriteString("\t\t}\n")
+		builder.WriteString("\t\tswitch typeTag {\n")
+		for _, item := range spec.Cases {
+			fmt.Fprintf(builder, "\t\tcase %q:\n", item.Tag)
+			fmt.Fprintf(builder, "\t\t\tvar value %s\n", item.Subtype)
+			builder.WriteString("\t\t\treturn &value, json.Unmarshal(raw, &value)\n")
+		}
+		builder.WriteString("\t\tdefault:\n")
+		builder.WriteString("\t\t\treturn nil, fmt.Errorf(\"unknown RichText discriminator %q\", typeTag)\n")
+		builder.WriteString("\t\t}\n")
+		builder.WriteString("\tdefault:\n")
+		builder.WriteString("\t\treturn nil, fmt.Errorf(\"unknown RichText JSON shape\")\n")
+		builder.WriteString("\t}\n")
 	default:
 		fmt.Fprintf(builder, "\ttypeTag, err := decodeStringTag(raw, %q)\n", spec.DiscriminatorField)
 		builder.WriteString("\tif err != nil {\n")

@@ -66,6 +66,7 @@ package main
 import (
     "context"
     "net/http"
+    "time"
 
     "github.com/cloudapp3/tgbot"
     "github.com/cloudapp3/tgbot/ext"
@@ -89,7 +90,15 @@ func main() {
 
     mux := http.NewServeMux()
     mux.Handle("/telegram/webhook", app.WebhookHandler("<SECRET_TOKEN>"))
-    _ = http.ListenAndServe(":8080", mux)
+    server := &http.Server{
+        Addr:              ":8080",
+        Handler:           mux,
+        ReadHeaderTimeout: 5 * time.Second,
+        ReadTimeout:       15 * time.Second,
+        WriteTimeout:      45 * time.Second,
+        IdleTimeout:       60 * time.Second,
+    }
+    _ = server.ListenAndServe()
 }
 ```
 
@@ -104,7 +113,7 @@ func main() {
 ## 官方覆盖校验
 
 此 SDK 会对照官方 Telegram Bot API 文档进行校验：`https://core.telegram.org/bots/api`。
-截至 `2026-03-06`，该页面上的最新官方版本为 `Bot API 9.5`，发布日期为 `2026-03-01`。
+截至 `2026-07-19`，该页面上的最新官方版本为 `Bot API 10.2`，发布日期为 `2026-07-14`。
 
 ```bash
 python3 scripts/verify_telegram_bot_api_coverage.py
