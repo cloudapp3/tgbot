@@ -7,7 +7,7 @@
 
 [English](./README.md) | [简体中文](./docs/readme/README.zh-CN.md) | [Español](./docs/readme/README.es.md) | [日本語](./docs/readme/README.ja.md)
 
-**Web documentation:** https://tgbot.bestcheapvps.org
+> **Sibling SDK:** [cloudapp3/tgbot-rs](https://github.com/cloudapp3/tgbot-rs) — the Rust implementation, generated from the same documentation pipeline and Bot API snapshot governance.
 
 A lightweight, strongly typed Telegram Bot API SDK for Go with zero third-party runtime dependencies.
 
@@ -92,6 +92,7 @@ package main
 
 import (
     "context"
+    "log"
     "net/http"
     "time"
 
@@ -100,8 +101,14 @@ import (
 )
 
 func main() {
-    bot, _ := tgbot.NewBot("<BOT_TOKEN>")
-    app, _ := ext.NewApplication(bot)
+    bot, err := tgbot.NewBot("<BOT_TOKEN>")
+    if err != nil {
+        log.Fatal(err)
+    }
+    app, err := ext.NewApplication(bot)
+    if err != nil {
+        log.Fatal(err)
+    }
 
     app.AddHandler(ext.NewCommandHandler("start", func(ctx context.Context, c *ext.Context) error {
         msg := c.EffectiveMessage()
@@ -125,7 +132,7 @@ func main() {
         WriteTimeout:      45 * time.Second,
         IdleTimeout:       60 * time.Second,
     }
-    _ = server.ListenAndServe()
+    log.Fatal(server.ListenAndServe())
 }
 ```
 
@@ -150,7 +157,7 @@ return `503` in `AckAfterEnqueue` mode. See [`ext/README.md`](./ext/README.md).
 ## Official Coverage
 
 This SDK is verified against the official Telegram Bot API documentation at `https://core.telegram.org/bots/api`.
-As of `2026-07-19`, the latest official release on that page is `Bot API 10.2`, published on `July 14, 2026`.
+As of `2026-08-27`, the latest official release on that page is `Bot API 10.3`, published on `August 24, 2026`.
 
 The machine-readable [`api/telegram-bot-api.json`](./api/telegram-bot-api.json)
 pins the source snapshot path, release identity, fetch date, and compressed and
