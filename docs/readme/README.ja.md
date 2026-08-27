@@ -7,7 +7,6 @@
 
 [English](../../README.md) | [简体中文](./README.zh-CN.md) | [Español](./README.es.md) | [日本語](./README.ja.md)
 
-**Web ドキュメント (English / 中文):** https://tgbot.bestcheapvps.org
 
 軽量・型安全・ランタイム外部依存なしの Go 向け Telegram Bot API SDK。
 
@@ -74,6 +73,7 @@ package main
 
 import (
     "context"
+    "log"
     "net/http"
     "time"
 
@@ -82,8 +82,14 @@ import (
 )
 
 func main() {
-    bot, _ := tgbot.NewBot("<BOT_TOKEN>")
-    app, _ := ext.NewApplication(bot)
+    bot, err := tgbot.NewBot("<BOT_TOKEN>")
+    if err != nil {
+        log.Fatal(err)
+    }
+    app, err := ext.NewApplication(bot)
+    if err != nil {
+        log.Fatal(err)
+    }
 
     app.AddHandler(ext.NewCommandHandler("start", func(ctx context.Context, c *ext.Context) error {
         msg := c.EffectiveMessage()
@@ -107,7 +113,7 @@ func main() {
         WriteTimeout:      45 * time.Second,
         IdleTimeout:       60 * time.Second,
     }
-    _ = server.ListenAndServe()
+    log.Fatal(server.ListenAndServe())
 }
 ```
 
@@ -124,7 +130,7 @@ func main() {
 ## 公式カバレッジ
 
 この SDK は公式 Telegram Bot API ドキュメント `https://core.telegram.org/bots/api` を基準に検証できます。
-`2026-07-19` 時点で、そのページの最新公式リリースは `Bot API 10.2` で、公開日は `2026-07-14` です。
+`2026-08-27` 時点で、そのページの最新公式リリースは `Bot API 10.3` で、公開日は `2026-08-24` です。
 
 機械可読な [`api/telegram-bot-api.json`](../../api/telegram-bot-api.json) は snapshot path、version、date、圧縮前後の SHA-256 を固定します。
 

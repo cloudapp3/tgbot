@@ -17,6 +17,7 @@ package main
 
 import (
     "context"
+    "log"
     "net/http"
     "time"
 
@@ -25,8 +26,14 @@ import (
 )
 
 func main() {
-    bot, _ := tgbot.NewBot("<BOT_TOKEN>")
-    app, _ := ext.NewApplication(bot)
+    bot, err := tgbot.NewBot("<BOT_TOKEN>")
+    if err != nil {
+        log.Fatal(err)
+    }
+    app, err := ext.NewApplication(bot)
+    if err != nil {
+        log.Fatal(err)
+    }
 
     app.AddHandler(ext.NewCommandHandler("start", func(ctx context.Context, c *ext.Context) error {
         msg := c.EffectiveMessage()
@@ -50,7 +57,7 @@ func main() {
         WriteTimeout:      45 * time.Second,
         IdleTimeout:       60 * time.Second,
     }
-    _ = server.ListenAndServe()
+    log.Fatal(server.ListenAndServe())
 }
 ```
 
@@ -89,7 +96,7 @@ Create and own the dispatcher explicitly when a webhook should acknowledge an
 update after admission rather than after processing:
 
 ```go
-app, _ := ext.NewApplication(
+app, err := ext.NewApplication(
     bot,
     ext.WithMaxConcurrentUpdates(8),
     ext.WithUpdateQueueSize(128),
@@ -98,12 +105,20 @@ app, _ := ext.NewApplication(
         log.Printf("update panic: %v", err)
     }),
 )
+if err != nil {
+    log.Fatal(err)
+}
 
-dispatcher, _ := ext.NewDispatcher(app)
+dispatcher, err := ext.NewDispatcher(app)
+if err != nil {
+    log.Fatal(err)
+}
 defer func() {
     shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
     defer cancel()
-    _ = dispatcher.Shutdown(shutdownCtx)
+    if err := dispatcher.Shutdown(shutdownCtx); err != nil {
+        log.Printf("dispatcher shutdown: %v", err)
+    }
 }()
 
 handler := app.WebhookHandlerWithOptions(
@@ -134,18 +149,23 @@ uses strict serial processing so it can stop at the first handler error.
 ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 defer stop()
 
-app, _ := ext.NewApplication(
+app, err := ext.NewApplication(
     bot,
     ext.WithMaxConcurrentUpdates(4),
     ext.WithUpdateQueueSize(64),
 )
+if err != nil {
+    log.Fatal(err)
+}
 
-_ = app.RunPolling(ctx,
+if err := app.RunPolling(ctx,
     ext.WithPollingAllowedUpdates(
         ext.UpdateTypeMessage,
         ext.UpdateTypeCallbackQuery,
     ),
-)
+); err != nil {
+    log.Fatal(err)
+}
 ```
 
 `WithPollingNonBlockingDispatch` explicitly permits the root poller to drop

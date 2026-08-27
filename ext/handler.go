@@ -4,6 +4,8 @@ import (
 	"context"
 	"regexp"
 	"strings"
+	"time"
+	"unicode"
 
 	tg "github.com/cloudapp3/tgbot"
 )
@@ -103,7 +105,8 @@ func NewTypeHandler(updateType UpdateType, fn HandlerFunc) Handler {
 	}
 }
 
-// NewMessageHandler registers a handler for message-like updates.
+// NewMessageHandler registers a handler for message-like updates. Updates
+// that only carry a message behind a callback query do not match.
 func NewMessageHandler(filter Filter, fn HandlerFunc) Handler {
 	effectiveFilter := filter
 	if effectiveFilter == nil {
@@ -112,7 +115,7 @@ func NewMessageHandler(filter Filter, fn HandlerFunc) Handler {
 
 	return &handlerAdapter{
 		match: func(ctx *Context) bool {
-			if ctx == nil || ctx.EffectiveMessage() == nil {
+			if ctx == nil || callbackCarried(ctx) || ctx.EffectiveMessage() == nil {
 				return false
 			}
 			return effectiveFilter.Match(ctx)
@@ -122,18 +125,26 @@ func NewMessageHandler(filter Filter, fn HandlerFunc) Handler {
 }
 
 // NewCommandHandler registers a handler for a specific command name.
+//
+// Commands addressed with a mention (for example "/start@MyBot") match only
+// when the command name equals this handler's command and the mention equals
+// the bot's own username. The username is resolved with Bot.Me on demand and
+// cached; when it cannot be resolved, matching falls back to ignoring mentions
+// entirely.
 func NewCommandHandler(command string, fn HandlerFunc) Handler {
 	expected := normalizeCommand(command)
 	return &handlerAdapter{
 		match: func(ctx *Context) bool {
-			if expected == "" || ctx == nil {
+			if expected == "" || ctx == nil || callbackCarried(ctx) {
 				return false
 			}
-			commandName, _, ok := ctx.Command()
-			if !ok {
+			message := ctx.EffectiveMessage()
+			if message == nil {
 				return false
 			}
-			return normalizeCommand(commandName) == expected
+			return commandTextMatches(expected, message.Text, func() string {
+				return ownUsername(ctx.Bot)
+			})
 		},
 		call: fn,
 	}
@@ -163,4 +174,68 @@ func normalizeCommand(command string) string {
 		normalized = normalized[:mention]
 	}
 	return strings.ToLower(strings.TrimSpace(normalized))
+}
+
+// commandTextMatches reports whether a raw command text like "/start@MyBot"
+// refers to the expected command. The command name must match regardless of
+// mentions. A mentioned command additionally requires the mention to equal
+// the bot's own username (resolved lazily through resolveOwn); while the
+// username stays unresolvable, legacy behavior matches the command name
+// regardless of who was addressed.
+func commandTextMatches(expected, text string, resolveOwn func() string) bool {
+	name, _, ok := tg.ParseCommand(text)
+	if !ok || !strings.EqualFold(name, expected) {
+		return false
+	}
+	mention := commandMention(text)
+	if mention == "" {
+		return true
+	}
+	ownUsername := resolveOwn()
+	if ownUsername == "" {
+		return true
+	}
+	return strings.EqualFold(mention, ownUsername)
+}
+
+// commandMention extracts the lowercased "@target" of the leading command
+// token, or "" when the token carries no mention. The token boundary uses the
+// same separator set as tg.ParseCommand, while the mention itself ends at any
+// whitespace character because usernames never contain one.
+func commandMention(text string) string {
+	token := strings.TrimSpace(text)
+	if index := strings.IndexAny(token, " \t\n\r"); index >= 0 {
+		token = token[:index]
+	}
+	_, target, found := strings.Cut(token, "@")
+	if !found {
+		return ""
+	}
+	target = strings.TrimSpace(target)
+	// Usernames never contain whitespace, so anything after one belongs to
+	// the arguments even when tg.ParseCommand does not treat it as a token
+	// separator (for example a non-breaking space).
+	if index := strings.IndexFunc(target, unicode.IsSpace); index >= 0 {
+		target = target[:index]
+	}
+	return strings.ToLower(target)
+}
+
+// ownUsernameTimeout bounds the network resolution behind mention matching so
+// routing never stalls on an unresponsive API endpoint.
+const ownUsernameTimeout = 3 * time.Second
+
+// ownUsername resolves the bot's username via Bot.Me for mention checks.
+// It returns "" when unavailable, including on resolution failure.
+func ownUsername(bot *tg.Bot) string {
+	if bot == nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), ownUsernameTimeout)
+	defer cancel()
+	user, err := bot.Me(ctx)
+	if err != nil || user.Username == "" {
+		return ""
+	}
+	return user.Username
 }

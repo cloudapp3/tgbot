@@ -7,7 +7,6 @@
 
 [English](../../README.md) | [简体中文](./README.zh-CN.md) | [Español](./README.es.md) | [日本語](./README.ja.md)
 
-**Documentación Web (English / 中文):** https://tgbot.bestcheapvps.org
 
 Un SDK ligero y fuertemente tipado de Telegram Bot API para Go, sin dependencias de ejecución de terceros.
 
@@ -74,6 +73,7 @@ package main
 
 import (
     "context"
+    "log"
     "net/http"
     "time"
 
@@ -82,8 +82,14 @@ import (
 )
 
 func main() {
-    bot, _ := tgbot.NewBot("<BOT_TOKEN>")
-    app, _ := ext.NewApplication(bot)
+    bot, err := tgbot.NewBot("<BOT_TOKEN>")
+    if err != nil {
+        log.Fatal(err)
+    }
+    app, err := ext.NewApplication(bot)
+    if err != nil {
+        log.Fatal(err)
+    }
 
     app.AddHandler(ext.NewCommandHandler("start", func(ctx context.Context, c *ext.Context) error {
         msg := c.EffectiveMessage()
@@ -107,7 +113,7 @@ func main() {
         WriteTimeout:      45 * time.Second,
         IdleTimeout:       60 * time.Second,
     }
-    _ = server.ListenAndServe()
+    log.Fatal(server.ListenAndServe())
 }
 ```
 
@@ -124,7 +130,7 @@ El `WebhookHandler` anterior sigue siendo síncrono. Para concurrencia acotada, 
 ## Cobertura Oficial
 
 Este SDK se verifica contra la documentación oficial de Telegram Bot API en `https://core.telegram.org/bots/api`.
-A fecha de `2026-07-19`, la versión oficial más reciente en esa página es `Bot API 10.2`, publicada el `14 de julio de 2026`.
+A fecha de `2026-08-27`, la versión oficial más reciente en esa página es `Bot API 10.3`, publicada el `24 de agosto de 2026`.
 
 [`api/telegram-bot-api.json`](../../api/telegram-bot-api.json) fija de forma legible por máquinas la ruta del snapshot, versión, fechas y hashes SHA-256 comprimido y descomprimido.
 

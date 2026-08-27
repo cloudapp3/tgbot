@@ -36,6 +36,7 @@ AGENTS.md
 CLAUDE.md
 TEAM_GUIDE.md
 docs/codex-claude-prompts.md
+.codex
 
 __pycache__/
 *.pyc

@@ -5,6 +5,14 @@ import (
 	"strings"
 )
 
+// callbackCarried reports whether the update is a callback query referencing
+// an earlier message instead of carrying a fresh message payload.
+// Message-tier routing primitives ignore such updates so tapping an inline
+// button does not re-run handlers against the button's original chat message.
+func callbackCarried(ctx *Context) bool {
+	return ctx != nil && ctx.Update != nil && ctx.Update.CallbackQuery != nil
+}
+
 // Filter decides whether a message-like update should be handled.
 type Filter interface {
 	Match(*Context) bool
@@ -27,9 +35,10 @@ func AnyFilter() Filter {
 }
 
 // TextFilter matches updates whose effective message has non-empty text.
+// Updates that only carry a message behind a callback query do not match.
 func TextFilter() Filter {
 	return FilterFunc(func(ctx *Context) bool {
-		if ctx == nil {
+		if ctx == nil || callbackCarried(ctx) {
 			return false
 		}
 		message := ctx.EffectiveMessage()
@@ -38,9 +47,10 @@ func TextFilter() Filter {
 }
 
 // CommandFilter matches updates whose effective message contains a command.
+// Updates that only carry a message behind a callback query do not match.
 func CommandFilter() Filter {
 	return FilterFunc(func(ctx *Context) bool {
-		if ctx == nil {
+		if ctx == nil || callbackCarried(ctx) {
 			return false
 		}
 		_, _, ok := ctx.Command()
@@ -49,9 +59,10 @@ func CommandFilter() Filter {
 }
 
 // RegexFilter matches updates whose effective message text matches the regexp.
+// Updates that only carry a message behind a callback query do not match.
 func RegexFilter(pattern *regexp.Regexp) Filter {
 	return FilterFunc(func(ctx *Context) bool {
-		if pattern == nil || ctx == nil {
+		if pattern == nil || ctx == nil || callbackCarried(ctx) {
 			return false
 		}
 		message := ctx.EffectiveMessage()

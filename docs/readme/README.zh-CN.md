@@ -7,7 +7,6 @@
 
 [English](../../README.md) | [简体中文](./README.zh-CN.md) | [Español](./README.es.md) | [日本語](./README.ja.md)
 
-**Web 文档：** https://tgbot.bestcheapvps.org/zh/
 
 轻量、强类型、零运行时依赖的 Go Telegram Bot API SDK。
 
@@ -74,6 +73,7 @@ package main
 
 import (
     "context"
+    "log"
     "net/http"
     "time"
 
@@ -82,8 +82,14 @@ import (
 )
 
 func main() {
-    bot, _ := tgbot.NewBot("<BOT_TOKEN>")
-    app, _ := ext.NewApplication(bot)
+    bot, err := tgbot.NewBot("<BOT_TOKEN>")
+    if err != nil {
+        log.Fatal(err)
+    }
+    app, err := ext.NewApplication(bot)
+    if err != nil {
+        log.Fatal(err)
+    }
 
     app.AddHandler(ext.NewCommandHandler("start", func(ctx context.Context, c *ext.Context) error {
         msg := c.EffectiveMessage()
@@ -107,7 +113,7 @@ func main() {
         WriteTimeout:      45 * time.Second,
         IdleTimeout:       60 * time.Second,
     }
-    _ = server.ListenAndServe()
+    log.Fatal(server.ListenAndServe())
 }
 ```
 
@@ -124,7 +130,7 @@ func main() {
 ## 官方覆盖校验
 
 此 SDK 会对照官方 Telegram Bot API 文档进行校验：`https://core.telegram.org/bots/api`。
-截至 `2026-07-19`，该页面上的最新官方版本为 `Bot API 10.2`，发布日期为 `2026-07-14`。
+截至 `2026-08-27`，该页面上的最新官方版本为 `Bot API 10.3`，发布日期为 `2026-08-24`。
 
 机器可读的 [`api/telegram-bot-api.json`](../../api/telegram-bot-api.json) 会固定快照路径、版本、日期以及压缩前后的 SHA-256。
 

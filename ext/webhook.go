@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 )
@@ -62,8 +63,14 @@ func (app *Application) WebhookHandler(secretToken string) http.Handler {
 // WebhookHandlerWithOptions returns a configurable http.Handler for Telegram
 // webhook callbacks. Processing is synchronous and completes before ACK unless
 // AckAfterEnqueue is selected with a dispatcher.
+//
+// An empty secretToken disables the X-Telegram-Bot-Api-Secret-Token check and
+// leaves the endpoint unauthenticated; a warning is logged at construction.
 func (app *Application) WebhookHandlerWithOptions(secretToken string, opts ...WebhookOption) http.Handler {
 	expectedSecret := strings.TrimSpace(secretToken)
+	if expectedSecret == "" {
+		slog.Warn("tgbot.ext: webhook secret token is empty; incoming requests are not authenticated")
+	}
 	config := webhookConfig{ackMode: AckAfterProcess}
 	for _, option := range opts {
 		if option != nil {
