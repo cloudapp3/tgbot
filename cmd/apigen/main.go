@@ -18,6 +18,7 @@ func main() {
 		url         = flag.String("url", officialBotAPIURL, "Telegram Bot API documentation URL")
 		outDir      = flag.String("out", ".", "output directory for generated SDK files")
 		packageName = flag.String("package", "tgbot", "package name for generated files")
+		irPath      = flag.String("ir", "", "also write the language-neutral IR JSON to this path")
 	)
 	flag.Parse()
 
@@ -29,6 +30,13 @@ func main() {
 	schema, err := parseSchema(htmlData)
 	if err != nil {
 		fail(err)
+	}
+
+	if *irPath != "" {
+		if err := writeIRSchema(schema, *irPath); err != nil {
+			fail(err)
+		}
+		fmt.Printf("wrote IR %s\n", *irPath)
 	}
 
 	generator := newGenerator(schema, *packageName)

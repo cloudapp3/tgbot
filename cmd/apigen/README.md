@@ -16,6 +16,19 @@ If you already downloaded the official HTML page, use it directly:
 go run ./cmd/apigen -html /tmp/telegram_bot_api.html
 ```
 
+To also emit the language-neutral intermediate representation consumed by
+sibling emitters such as
+[cloudapp3/tgbot-rs](https://github.com/cloudapp3/tgbot-rs):
+
+```bash
+go run ./cmd/apigen -html <docs.html> -ir /tmp/telegram-bot-api-ir.json
+```
+
+The IR (`"ir_version": 1`) deterministically serializes every parsed type,
+method, parameter, return expression, and detected union root. Names are kept
+in documentation style (`type_expr: "Integer or String"`), so each emitter owns
+its own naming/type mapping.
+
 Key files:
 
 - `sdk_types.go`
