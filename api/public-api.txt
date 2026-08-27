@@ -28,6 +28,7 @@ const UpdateTypePreCheckoutQuery UpdateType = "pre_checkout_query"
 const UpdateTypePurchasedPaidMedia UpdateType = "purchased_paid_media"
 const UpdateTypeRemovedChatBoost UpdateType = "removed_chat_boost"
 const UpdateTypeShippingQuery UpdateType = "shipping_query"
+const UpdateTypeStoppedMessageGeneration UpdateType = "stopped_message_generation"
 const UpdateTypeSubscription UpdateType = "subscription"
 const UpdateTypeUnknown UpdateType = ""
 field APIError.Code int
@@ -218,6 +219,7 @@ field ChatAdministratorRights.CanPostMessages bool `json:"can_post_messages,omit
 field ChatAdministratorRights.CanPostStories bool `json:"can_post_stories"`
 field ChatAdministratorRights.CanPromoteMembers bool `json:"can_promote_members"`
 field ChatAdministratorRights.CanRestrictMembers bool `json:"can_restrict_members"`
+field ChatAdministratorRights.CanSendWelcomeMessages bool `json:"can_send_welcome_messages"`
 field ChatAdministratorRights.IsAnonymous bool `json:"is_anonymous"`
 field ChatBackground.Type BackgroundType `json:"type"`
 field ChatBoost.AddDate int64 `json:"add_date"`
@@ -330,6 +332,7 @@ field ChatMemberAdministrator.CanPostMessages bool `json:"can_post_messages,omit
 field ChatMemberAdministrator.CanPostStories bool `json:"can_post_stories"`
 field ChatMemberAdministrator.CanPromoteMembers bool `json:"can_promote_members"`
 field ChatMemberAdministrator.CanRestrictMembers bool `json:"can_restrict_members"`
+field ChatMemberAdministrator.CanSendWelcomeMessages bool `json:"can_send_welcome_messages"`
 field ChatMemberAdministrator.CustomTitle string `json:"custom_title,omitempty"`
 field ChatMemberAdministrator.IsAnonymous bool `json:"is_anonymous"`
 field ChatMemberAdministrator.Status string `json:"status"`
@@ -430,6 +433,7 @@ field CloseGeneralForumTopicParams.ChatID any `json:"chat_id"`
 field Community.ID int64 `json:"id"`
 field Community.Name string `json:"name"`
 field CommunityChatAdded.Community *Community `json:"community"`
+field CommunityChatJoined.Community *Community `json:"community"`
 field Contact.FirstName string `json:"first_name"`
 field Contact.LastName string `json:"last_name,omitempty"`
 field Contact.PhoneNumber string `json:"phone_number"`
@@ -564,6 +568,7 @@ field EditEphemeralMessageCaptionParams.EphemeralMessageID int64 `json:"ephemera
 field EditEphemeralMessageCaptionParams.ParseMode string `json:"parse_mode,omitempty"`
 field EditEphemeralMessageCaptionParams.ReceiverUserID int64 `json:"receiver_user_id"`
 field EditEphemeralMessageCaptionParams.ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+field EditEphemeralMessageCaptionParams.ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`
 field EditEphemeralMessageMediaParams.ChatID any `json:"chat_id"`
 field EditEphemeralMessageMediaParams.EphemeralMessageID int64 `json:"ephemeral_message_id"`
 field EditEphemeralMessageMediaParams.Media InputMedia `json:"media"`
@@ -580,7 +585,8 @@ field EditEphemeralMessageTextParams.LinkPreviewOptions LinkPreviewOptions `json
 field EditEphemeralMessageTextParams.ParseMode string `json:"parse_mode,omitempty"`
 field EditEphemeralMessageTextParams.ReceiverUserID int64 `json:"receiver_user_id"`
 field EditEphemeralMessageTextParams.ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`
-field EditEphemeralMessageTextParams.Text string `json:"text"`
+field EditEphemeralMessageTextParams.RichMessage InputRichMessage `json:"rich_message,omitempty"`
+field EditEphemeralMessageTextParams.Text string `json:"text,omitempty"`
 field EditForumTopicParams.ChatID any `json:"chat_id"`
 field EditForumTopicParams.IconCustomEmojiID string `json:"icon_custom_emoji_id,omitempty"`
 field EditForumTopicParams.MessageThreadID int64 `json:"message_thread_id"`
@@ -656,6 +662,9 @@ field EncryptedPassportElement.ReverseSide *PassportFile `json:"reverse_side,omi
 field EncryptedPassportElement.Selfie *PassportFile `json:"selfie,omitempty"`
 field EncryptedPassportElement.Translation []PassportFile `json:"translation,omitempty"`
 field EncryptedPassportElement.Type string `json:"type"`
+field EphemeralMessageParameters.CallbackQueryID string `json:"callback_query_id,omitempty"`
+field EphemeralMessageParameters.ReceiverUserID int64 `json:"receiver_user_id"`
+field EphemeralMessageParameters.ReplaceCallbackQueryMessage bool `json:"replace_callback_query_message,omitempty"`
 field ExponentialRetryPolicy.InitialDelay time.Duration
 field ExponentialRetryPolicy.Jitter float64
 field ExponentialRetryPolicy.MaxAttempts int
@@ -868,6 +877,7 @@ field InaccessibleMessage.MessageID int64 `json:"message_id"`
 field InlineKeyboardButton.CallbackData string `json:"callback_data,omitempty"`
 field InlineKeyboardButton.CallbackGame *CallbackGame `json:"callback_game,omitempty"`
 field InlineKeyboardButton.CopyText *CopyTextButton `json:"copy_text,omitempty"`
+field InlineKeyboardButton.Disabled *DisabledButton `json:"disabled,omitempty"`
 field InlineKeyboardButton.IconCustomEmojiID string `json:"icon_custom_emoji_id,omitempty"`
 field InlineKeyboardButton.LoginURL *LoginUrl `json:"login_url,omitempty"`
 field InlineKeyboardButton.Pay bool `json:"pay,omitempty"`
@@ -878,6 +888,7 @@ field InlineKeyboardButton.SwitchInlineQueryCurrentChat string `json:"switch_inl
 field InlineKeyboardButton.Text string `json:"text"`
 field InlineKeyboardButton.URL string `json:"url,omitempty"`
 field InlineKeyboardButton.WebApp *WebAppInfo `json:"web_app,omitempty"`
+field InlineKeyboardMarkup.ForceReply bool `json:"force_reply,omitempty"`
 field InlineKeyboardMarkup.InlineKeyboard [][]InlineKeyboardButton `json:"inline_keyboard"`
 field InlineQuery.ChatType string `json:"chat_type,omitempty"`
 field InlineQuery.From *User `json:"from"`
@@ -1270,6 +1281,9 @@ field InputRichBlockAudio.Type string `json:"type"`
 field InputRichBlockBlockQuotation.Blocks []InputRichBlock `json:"blocks"`
 field InputRichBlockBlockQuotation.Credit RichText `json:"credit,omitempty"`
 field InputRichBlockBlockQuotation.Type string `json:"type"`
+field InputRichBlockButtons.Align string `json:"align,omitempty"`
+field InputRichBlockButtons.Buttons []RichMessageButton `json:"buttons"`
+field InputRichBlockButtons.Type string `json:"type"`
 field InputRichBlockCollage.Blocks []InputRichBlock `json:"blocks"`
 field InputRichBlockCollage.Caption *RichBlockCaption `json:"caption,omitempty"`
 field InputRichBlockCollage.Type string `json:"type"`
@@ -1278,6 +1292,12 @@ field InputRichBlockDetails.IsOpen bool `json:"is_open,omitempty"`
 field InputRichBlockDetails.Summary RichText `json:"summary"`
 field InputRichBlockDetails.Type string `json:"type"`
 field InputRichBlockDivider.Type string `json:"type"`
+field InputRichBlockDocument.Caption *RichBlockCaption `json:"caption,omitempty"`
+field InputRichBlockDocument.Document *InputMediaDocument `json:"document"`
+field InputRichBlockDocument.Type string `json:"type"`
+field InputRichBlockExpandableBlockQuotation.Credit RichText `json:"credit,omitempty"`
+field InputRichBlockExpandableBlockQuotation.Text RichText `json:"text"`
+field InputRichBlockExpandableBlockQuotation.Type string `json:"type"`
 field InputRichBlockFooter.Text RichText `json:"text"`
 field InputRichBlockFooter.Type string `json:"type"`
 field InputRichBlockList.Items []InputRichBlockListItem `json:"items"`
@@ -1288,11 +1308,11 @@ field InputRichBlockListItem.IsChecked bool `json:"is_checked,omitempty"`
 field InputRichBlockListItem.Type string `json:"type,omitempty"`
 field InputRichBlockListItem.Value int64 `json:"value,omitempty"`
 field InputRichBlockMap.Caption *RichBlockCaption `json:"caption,omitempty"`
-field InputRichBlockMap.Height int64 `json:"height"`
+field InputRichBlockMap.Height int64 `json:"height,omitempty"`
 field InputRichBlockMap.Location *Location `json:"location"`
 field InputRichBlockMap.Type string `json:"type"`
-field InputRichBlockMap.Width int64 `json:"width"`
-field InputRichBlockMap.Zoom int64 `json:"zoom"`
+field InputRichBlockMap.Width int64 `json:"width,omitempty"`
+field InputRichBlockMap.Zoom int64 `json:"zoom,omitempty"`
 field InputRichBlockMathematicalExpression.Expression string `json:"expression"`
 field InputRichBlockMathematicalExpression.Type string `json:"type"`
 field InputRichBlockParagraph.Text RichText `json:"text"`
@@ -1315,6 +1335,7 @@ field InputRichBlockSlideshow.Type string `json:"type"`
 field InputRichBlockTable.Caption RichText `json:"caption,omitempty"`
 field InputRichBlockTable.Cells [][]RichBlockTableCell `json:"cells"`
 field InputRichBlockTable.IsBordered bool `json:"is_bordered,omitempty"`
+field InputRichBlockTable.IsCompact bool `json:"is_compact,omitempty"`
 field InputRichBlockTable.IsStriped bool `json:"is_striped,omitempty"`
 field InputRichBlockTable.Type string `json:"type"`
 field InputRichBlockThinking.Text RichText `json:"text"`
@@ -1455,6 +1476,7 @@ field Message.Checklist *Checklist `json:"checklist,omitempty"`
 field Message.ChecklistTasksAdded *ChecklistTasksAdded `json:"checklist_tasks_added,omitempty"`
 field Message.ChecklistTasksDone *ChecklistTasksDone `json:"checklist_tasks_done,omitempty"`
 field Message.CommunityChatAdded *CommunityChatAdded `json:"community_chat_added,omitempty"`
+field Message.CommunityChatJoined *CommunityChatJoined `json:"community_chat_joined,omitempty"`
 field Message.CommunityChatRemoved *CommunityChatRemoved `json:"community_chat_removed,omitempty"`
 field Message.ConnectedWebsite string `json:"connected_website,omitempty"`
 field Message.Contact *Contact `json:"contact,omitempty"`
@@ -1567,6 +1589,9 @@ field MessageEntity.Type string `json:"type"`
 field MessageEntity.URL string `json:"url,omitempty"`
 field MessageEntity.UnixTime int64 `json:"unix_time,omitempty"`
 field MessageEntity.User *User `json:"user,omitempty"`
+field MessageGenerationStopped.Chat *Chat `json:"chat"`
+field MessageGenerationStopped.DraftID int64 `json:"draft_id"`
+field MessageGenerationStopped.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field MessageId.MessageID int64 `json:"message_id"`
 field MessageOrBool.Bool bool
 field MessageOrBool.IsBool bool
@@ -1782,6 +1807,7 @@ field PromoteChatMemberParams.CanPostMessages bool `json:"can_post_messages,omit
 field PromoteChatMemberParams.CanPostStories bool `json:"can_post_stories,omitempty"`
 field PromoteChatMemberParams.CanPromoteMembers bool `json:"can_promote_members,omitempty"`
 field PromoteChatMemberParams.CanRestrictMembers bool `json:"can_restrict_members,omitempty"`
+field PromoteChatMemberParams.CanSendWelcomeMessages bool `json:"can_send_welcome_messages,omitempty"`
 field PromoteChatMemberParams.ChatID any `json:"chat_id"`
 field PromoteChatMemberParams.IsAnonymous bool `json:"is_anonymous,omitempty"`
 field PromoteChatMemberParams.UserID int64 `json:"user_id"`
@@ -1817,6 +1843,7 @@ field ReplaceStickerInSetParams.Name string `json:"name"`
 field ReplaceStickerInSetParams.OldSticker string `json:"old_sticker"`
 field ReplaceStickerInSetParams.Sticker InputSticker `json:"sticker"`
 field ReplaceStickerInSetParams.UserID int64 `json:"user_id"`
+field ReplyKeyboardMarkup.ForceReply bool `json:"force_reply,omitempty"`
 field ReplyKeyboardMarkup.InputFieldPlaceholder string `json:"input_field_placeholder,omitempty"`
 field ReplyKeyboardMarkup.IsPersistent bool `json:"is_persistent,omitempty"`
 field ReplyKeyboardMarkup.Keyboard [][]KeyboardButton `json:"keyboard"`
@@ -1885,6 +1912,9 @@ field RichBlockAudio.Type string `json:"type"`
 field RichBlockBlockQuotation.Blocks []RichBlock `json:"blocks"`
 field RichBlockBlockQuotation.Credit RichText `json:"credit,omitempty"`
 field RichBlockBlockQuotation.Type string `json:"type"`
+field RichBlockButtons.Align string `json:"align,omitempty"`
+field RichBlockButtons.Buttons []RichMessageButton `json:"buttons"`
+field RichBlockButtons.Type string `json:"type"`
 field RichBlockCaption.Credit RichText `json:"credit,omitempty"`
 field RichBlockCaption.Text RichText `json:"text"`
 field RichBlockCollage.Blocks []RichBlock `json:"blocks"`
@@ -1895,6 +1925,12 @@ field RichBlockDetails.IsOpen bool `json:"is_open,omitempty"`
 field RichBlockDetails.Summary RichText `json:"summary"`
 field RichBlockDetails.Type string `json:"type"`
 field RichBlockDivider.Type string `json:"type"`
+field RichBlockDocument.Caption *RichBlockCaption `json:"caption,omitempty"`
+field RichBlockDocument.Document *Document `json:"document"`
+field RichBlockDocument.Type string `json:"type"`
+field RichBlockExpandableBlockQuotation.Credit RichText `json:"credit,omitempty"`
+field RichBlockExpandableBlockQuotation.Text RichText `json:"text"`
+field RichBlockExpandableBlockQuotation.Type string `json:"type"`
 field RichBlockFooter.Text RichText `json:"text"`
 field RichBlockFooter.Type string `json:"type"`
 field RichBlockList.Items []RichBlockListItem `json:"items"`
@@ -1934,6 +1970,7 @@ field RichBlockSlideshow.Type string `json:"type"`
 field RichBlockTable.Caption RichText `json:"caption,omitempty"`
 field RichBlockTable.Cells [][]RichBlockTableCell `json:"cells"`
 field RichBlockTable.IsBordered bool `json:"is_bordered,omitempty"`
+field RichBlockTable.IsCompact bool `json:"is_compact,omitempty"`
 field RichBlockTable.IsStriped bool `json:"is_striped,omitempty"`
 field RichBlockTable.Type string `json:"type"`
 field RichBlockTableCell.Align string `json:"align"`
@@ -1953,6 +1990,17 @@ field RichBlockVoiceNote.Type string `json:"type"`
 field RichBlockVoiceNote.VoiceNote *Voice `json:"voice_note"`
 field RichMessage.Blocks []RichBlock `json:"blocks"`
 field RichMessage.IsRtl bool `json:"is_rtl,omitempty"`
+field RichMessageButton.CallbackData string `json:"callback_data,omitempty"`
+field RichMessageButton.CopyText *CopyTextButton `json:"copy_text,omitempty"`
+field RichMessageButton.Disabled *DisabledButton `json:"disabled,omitempty"`
+field RichMessageButton.LoginURL *LoginUrl `json:"login_url,omitempty"`
+field RichMessageButton.Style string `json:"style,omitempty"`
+field RichMessageButton.SwitchInlineQuery string `json:"switch_inline_query,omitempty"`
+field RichMessageButton.SwitchInlineQueryChosenChat *SwitchInlineQueryChosenChat `json:"switch_inline_query_chosen_chat,omitempty"`
+field RichMessageButton.SwitchInlineQueryCurrentChat string `json:"switch_inline_query_current_chat,omitempty"`
+field RichMessageButton.Text RichText `json:"text"`
+field RichMessageButton.URL string `json:"url,omitempty"`
+field RichMessageButton.WebApp *WebAppInfo `json:"web_app,omitempty"`
 field RichTextAnchor.Name string `json:"name"`
 field RichTextAnchor.Type string `json:"type"`
 field RichTextAnchorLink.AnchorName string `json:"anchor_name"`
@@ -1966,6 +2014,8 @@ field RichTextBold.Type string `json:"type"`
 field RichTextBotCommand.BotCommand string `json:"bot_command"`
 field RichTextBotCommand.Text RichText `json:"text"`
 field RichTextBotCommand.Type string `json:"type"`
+field RichTextButton.Button *RichMessageButton `json:"button"`
+field RichTextButton.Type string `json:"type"`
 field RichTextCashtag.Cashtag string `json:"cashtag"`
 field RichTextCashtag.Text RichText `json:"text"`
 field RichTextCashtag.Type string `json:"type"`
@@ -2029,20 +2079,19 @@ field SavePreparedKeyboardButtonParams.UserID int64 `json:"user_id"`
 field SendAnimationParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendAnimationParams.Animation any `json:"animation"`
 field SendAnimationParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendAnimationParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendAnimationParams.Caption string `json:"caption,omitempty"`
 field SendAnimationParams.CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`
 field SendAnimationParams.ChatID any `json:"chat_id"`
 field SendAnimationParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendAnimationParams.DisableNotification bool `json:"disable_notification,omitempty"`
 field SendAnimationParams.Duration int64 `json:"duration,omitempty"`
+field SendAnimationParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendAnimationParams.HasSpoiler bool `json:"has_spoiler,omitempty"`
 field SendAnimationParams.Height int64 `json:"height,omitempty"`
 field SendAnimationParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendAnimationParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendAnimationParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendAnimationParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendAnimationParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendAnimationParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendAnimationParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendAnimationParams.ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`
@@ -2052,19 +2101,18 @@ field SendAnimationParams.Width int64 `json:"width,omitempty"`
 field SendAudioParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendAudioParams.Audio any `json:"audio"`
 field SendAudioParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendAudioParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendAudioParams.Caption string `json:"caption,omitempty"`
 field SendAudioParams.CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`
 field SendAudioParams.ChatID any `json:"chat_id"`
 field SendAudioParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendAudioParams.DisableNotification bool `json:"disable_notification,omitempty"`
 field SendAudioParams.Duration int64 `json:"duration,omitempty"`
+field SendAudioParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendAudioParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendAudioParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendAudioParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendAudioParams.Performer string `json:"performer,omitempty"`
 field SendAudioParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendAudioParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendAudioParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendAudioParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendAudioParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
@@ -2086,17 +2134,16 @@ field SendChecklistParams.ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,o
 field SendChecklistParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendContactParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendContactParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendContactParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendContactParams.ChatID any `json:"chat_id"`
 field SendContactParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendContactParams.DisableNotification bool `json:"disable_notification,omitempty"`
+field SendContactParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendContactParams.FirstName string `json:"first_name"`
 field SendContactParams.LastName string `json:"last_name,omitempty"`
 field SendContactParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendContactParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendContactParams.PhoneNumber string `json:"phone_number"`
 field SendContactParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendContactParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendContactParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendContactParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendContactParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
@@ -2115,7 +2162,6 @@ field SendDiceParams.ReplyParameters ReplyParameters `json:"reply_parameters,omi
 field SendDiceParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
 field SendDocumentParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendDocumentParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendDocumentParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendDocumentParams.Caption string `json:"caption,omitempty"`
 field SendDocumentParams.CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`
 field SendDocumentParams.ChatID any `json:"chat_id"`
@@ -2123,11 +2169,11 @@ field SendDocumentParams.DirectMessagesTopicID int64 `json:"direct_messages_topi
 field SendDocumentParams.DisableContentTypeDetection bool `json:"disable_content_type_detection,omitempty"`
 field SendDocumentParams.DisableNotification bool `json:"disable_notification,omitempty"`
 field SendDocumentParams.Document any `json:"document"`
+field SendDocumentParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendDocumentParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendDocumentParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendDocumentParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendDocumentParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendDocumentParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendDocumentParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendDocumentParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendDocumentParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
@@ -2182,12 +2228,12 @@ field SendInvoiceParams.SuggestedTipAmounts []int64 `json:"suggested_tip_amounts
 field SendInvoiceParams.Title string `json:"title"`
 field SendLivePhotoParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendLivePhotoParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendLivePhotoParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendLivePhotoParams.Caption string `json:"caption,omitempty"`
 field SendLivePhotoParams.CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`
 field SendLivePhotoParams.ChatID any `json:"chat_id"`
 field SendLivePhotoParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendLivePhotoParams.DisableNotification bool `json:"disable_notification,omitempty"`
+field SendLivePhotoParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendLivePhotoParams.HasSpoiler bool `json:"has_spoiler,omitempty"`
 field SendLivePhotoParams.LivePhoto any `json:"live_photo"`
 field SendLivePhotoParams.MessageEffectID string `json:"message_effect_id,omitempty"`
@@ -2195,17 +2241,16 @@ field SendLivePhotoParams.MessageThreadID int64 `json:"message_thread_id,omitemp
 field SendLivePhotoParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendLivePhotoParams.Photo any `json:"photo"`
 field SendLivePhotoParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendLivePhotoParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendLivePhotoParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendLivePhotoParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendLivePhotoParams.ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`
 field SendLivePhotoParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
 field SendLocationParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendLocationParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendLocationParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendLocationParams.ChatID any `json:"chat_id"`
 field SendLocationParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendLocationParams.DisableNotification bool `json:"disable_notification,omitempty"`
+field SendLocationParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendLocationParams.Heading int64 `json:"heading,omitempty"`
 field SendLocationParams.HorizontalAccuracy float64 `json:"horizontal_accuracy,omitempty"`
 field SendLocationParams.Latitude float64 `json:"latitude"`
@@ -2215,7 +2260,6 @@ field SendLocationParams.MessageEffectID string `json:"message_effect_id,omitemp
 field SendLocationParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendLocationParams.ProtectContent bool `json:"protect_content,omitempty"`
 field SendLocationParams.ProximityAlertRadius int64 `json:"proximity_alert_radius,omitempty"`
-field SendLocationParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendLocationParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendLocationParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendLocationParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
@@ -2229,25 +2273,26 @@ field SendMediaGroupParams.MessageEffectID string `json:"message_effect_id,omite
 field SendMediaGroupParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendMediaGroupParams.ProtectContent bool `json:"protect_content,omitempty"`
 field SendMediaGroupParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
+field SendMessageDraftParams.CanStop bool `json:"can_stop,omitempty"`
 field SendMessageDraftParams.ChatID int64 `json:"chat_id"`
 field SendMessageDraftParams.DraftID int64 `json:"draft_id"`
 field SendMessageDraftParams.Entities []MessageEntity `json:"entities,omitempty"`
+field SendMessageDraftParams.KeepOnStop bool `json:"keep_on_stop,omitempty"`
 field SendMessageDraftParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendMessageDraftParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendMessageDraftParams.Text string `json:"text,omitempty"`
 field SendMessageParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendMessageParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendMessageParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendMessageParams.ChatID any `json:"chat_id"`
 field SendMessageParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendMessageParams.DisableNotification bool `json:"disable_notification,omitempty"`
 field SendMessageParams.Entities []MessageEntity `json:"entities,omitempty"`
+field SendMessageParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendMessageParams.LinkPreviewOptions LinkPreviewOptions `json:"link_preview_options,omitempty"`
 field SendMessageParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendMessageParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendMessageParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendMessageParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendMessageParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendMessageParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendMessageParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendMessageParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
@@ -2271,19 +2316,18 @@ field SendPaidMediaParams.StarCount int64 `json:"star_count"`
 field SendPaidMediaParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
 field SendPhotoParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendPhotoParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendPhotoParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendPhotoParams.Caption string `json:"caption,omitempty"`
 field SendPhotoParams.CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`
 field SendPhotoParams.ChatID any `json:"chat_id"`
 field SendPhotoParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendPhotoParams.DisableNotification bool `json:"disable_notification,omitempty"`
+field SendPhotoParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendPhotoParams.HasSpoiler bool `json:"has_spoiler,omitempty"`
 field SendPhotoParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendPhotoParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendPhotoParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendPhotoParams.Photo any `json:"photo"`
 field SendPhotoParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendPhotoParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendPhotoParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendPhotoParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendPhotoParams.ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`
@@ -2322,8 +2366,10 @@ field SendPollParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendPollParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendPollParams.ShuffleOptions bool `json:"shuffle_options,omitempty"`
 field SendPollParams.Type string `json:"type,omitempty"`
+field SendRichMessageDraftParams.CanStop bool `json:"can_stop,omitempty"`
 field SendRichMessageDraftParams.ChatID int64 `json:"chat_id"`
 field SendRichMessageDraftParams.DraftID int64 `json:"draft_id"`
+field SendRichMessageDraftParams.KeepOnStop bool `json:"keep_on_stop,omitempty"`
 field SendRichMessageDraftParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendRichMessageDraftParams.RichMessage InputRichMessage `json:"rich_message"`
 field SendRichMessageParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
@@ -2331,6 +2377,7 @@ field SendRichMessageParams.BusinessConnectionID string `json:"business_connecti
 field SendRichMessageParams.ChatID any `json:"chat_id"`
 field SendRichMessageParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendRichMessageParams.DisableNotification bool `json:"disable_notification,omitempty"`
+field SendRichMessageParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendRichMessageParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendRichMessageParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendRichMessageParams.ProtectContent bool `json:"protect_content,omitempty"`
@@ -2340,15 +2387,14 @@ field SendRichMessageParams.RichMessage InputRichMessage `json:"rich_message"`
 field SendRichMessageParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
 field SendStickerParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendStickerParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendStickerParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendStickerParams.ChatID any `json:"chat_id"`
 field SendStickerParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendStickerParams.DisableNotification bool `json:"disable_notification,omitempty"`
 field SendStickerParams.Emoji string `json:"emoji,omitempty"`
+field SendStickerParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendStickerParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendStickerParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendStickerParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendStickerParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendStickerParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendStickerParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendStickerParams.Sticker any `json:"sticker"`
@@ -2356,10 +2402,10 @@ field SendStickerParams.SuggestedPostParameters SuggestedPostParameters `json:"s
 field SendVenueParams.Address string `json:"address"`
 field SendVenueParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendVenueParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendVenueParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendVenueParams.ChatID any `json:"chat_id"`
 field SendVenueParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendVenueParams.DisableNotification bool `json:"disable_notification,omitempty"`
+field SendVenueParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendVenueParams.FoursquareID string `json:"foursquare_id,omitempty"`
 field SendVenueParams.FoursquareType string `json:"foursquare_type,omitempty"`
 field SendVenueParams.GooglePlaceID string `json:"google_place_id,omitempty"`
@@ -2369,23 +2415,21 @@ field SendVenueParams.Longitude float64 `json:"longitude"`
 field SendVenueParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendVenueParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendVenueParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendVenueParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendVenueParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendVenueParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendVenueParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
 field SendVenueParams.Title string `json:"title"`
 field SendVideoNoteParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendVideoNoteParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendVideoNoteParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendVideoNoteParams.ChatID any `json:"chat_id"`
 field SendVideoNoteParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendVideoNoteParams.DisableNotification bool `json:"disable_notification,omitempty"`
 field SendVideoNoteParams.Duration int64 `json:"duration,omitempty"`
+field SendVideoNoteParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendVideoNoteParams.Length int64 `json:"length,omitempty"`
 field SendVideoNoteParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendVideoNoteParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendVideoNoteParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendVideoNoteParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendVideoNoteParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendVideoNoteParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendVideoNoteParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
@@ -2393,7 +2437,6 @@ field SendVideoNoteParams.Thumbnail any `json:"thumbnail,omitempty"`
 field SendVideoNoteParams.VideoNote any `json:"video_note"`
 field SendVideoParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendVideoParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendVideoParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendVideoParams.Caption string `json:"caption,omitempty"`
 field SendVideoParams.CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`
 field SendVideoParams.ChatID any `json:"chat_id"`
@@ -2401,13 +2444,13 @@ field SendVideoParams.Cover any `json:"cover,omitempty"`
 field SendVideoParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendVideoParams.DisableNotification bool `json:"disable_notification,omitempty"`
 field SendVideoParams.Duration int64 `json:"duration,omitempty"`
+field SendVideoParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendVideoParams.HasSpoiler bool `json:"has_spoiler,omitempty"`
 field SendVideoParams.Height int64 `json:"height,omitempty"`
 field SendVideoParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendVideoParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendVideoParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendVideoParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendVideoParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendVideoParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendVideoParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendVideoParams.ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`
@@ -2419,18 +2462,17 @@ field SendVideoParams.Video any `json:"video"`
 field SendVideoParams.Width int64 `json:"width,omitempty"`
 field SendVoiceParams.AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`
 field SendVoiceParams.BusinessConnectionID string `json:"business_connection_id,omitempty"`
-field SendVoiceParams.CallbackQueryID string `json:"callback_query_id,omitempty"`
 field SendVoiceParams.Caption string `json:"caption,omitempty"`
 field SendVoiceParams.CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`
 field SendVoiceParams.ChatID any `json:"chat_id"`
 field SendVoiceParams.DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`
 field SendVoiceParams.DisableNotification bool `json:"disable_notification,omitempty"`
 field SendVoiceParams.Duration int64 `json:"duration,omitempty"`
+field SendVoiceParams.EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
 field SendVoiceParams.MessageEffectID string `json:"message_effect_id,omitempty"`
 field SendVoiceParams.MessageThreadID int64 `json:"message_thread_id,omitempty"`
 field SendVoiceParams.ParseMode string `json:"parse_mode,omitempty"`
 field SendVoiceParams.ProtectContent bool `json:"protect_content,omitempty"`
-field SendVoiceParams.ReceiverUserID int64 `json:"receiver_user_id,omitempty"`
 field SendVoiceParams.ReplyMarkup any `json:"reply_markup,omitempty"`
 field SendVoiceParams.ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`
 field SendVoiceParams.SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
@@ -2703,12 +2745,15 @@ field UniqueGiftColors.LightThemeMainColor int64 `json:"light_theme_main_color"`
 field UniqueGiftColors.LightThemeOtherColors []int64 `json:"light_theme_other_colors"`
 field UniqueGiftColors.ModelCustomEmojiID string `json:"model_custom_emoji_id"`
 field UniqueGiftColors.SymbolCustomEmojiID string `json:"symbol_custom_emoji_id"`
+field UniqueGiftInfo.Entities []MessageEntity `json:"entities,omitempty"`
 field UniqueGiftInfo.Gift *UniqueGift `json:"gift"`
+field UniqueGiftInfo.IsPrivate bool `json:"is_private,omitempty"`
 field UniqueGiftInfo.LastResaleAmount int64 `json:"last_resale_amount,omitempty"`
 field UniqueGiftInfo.LastResaleCurrency string `json:"last_resale_currency,omitempty"`
 field UniqueGiftInfo.NextTransferDate int64 `json:"next_transfer_date,omitempty"`
 field UniqueGiftInfo.Origin string `json:"origin"`
 field UniqueGiftInfo.OwnedGiftID string `json:"owned_gift_id,omitempty"`
+field UniqueGiftInfo.Text string `json:"text,omitempty"`
 field UniqueGiftInfo.TransferStarCount int64 `json:"transfer_star_count,omitempty"`
 field UniqueGiftModel.Name string `json:"name"`
 field UniqueGiftModel.Rarity string `json:"rarity,omitempty"`
@@ -2749,6 +2794,7 @@ field Update.PreCheckoutQuery *PreCheckoutQuery `json:"pre_checkout_query,omitem
 field Update.PurchasedPaidMedia *PaidMediaPurchased `json:"purchased_paid_media,omitempty"`
 field Update.RemovedChatBoost *ChatBoostRemoved `json:"removed_chat_boost,omitempty"`
 field Update.ShippingQuery *ShippingQuery `json:"shipping_query,omitempty"`
+field Update.StoppedMessageGeneration *MessageGenerationStopped `json:"stopped_message_generation,omitempty"`
 field Update.Subscription *BotSubscriptionUpdated `json:"subscription,omitempty"`
 field Update.UpdateID int64 `json:"update_id"`
 field UpdateDispatchError.SubscriberID uint64
@@ -2895,7 +2941,7 @@ layout BackgroundTypeWallpaper struct {Type string `json:"type"`; Document *Docu
 layout BanChatMemberParams struct {ChatID any `json:"chat_id"`; UserID int64 `json:"user_id"`; UntilDate int64 `json:"until_date,omitempty"`; RevokeMessages bool `json:"revoke_messages,omitempty"`}
 layout BanChatSenderChatParams struct {ChatID any `json:"chat_id"`; SenderChatID int64 `json:"sender_chat_id"`}
 layout Birthdate struct {Day int64 `json:"day"`; Month int64 `json:"month"`; Year int64 `json:"year,omitempty"`}
-layout Bot struct {_ string; _ string; _ *net/http.Client; _ bool; _ bool; _ requestConfig}
+layout Bot struct {_ string; _ string; _ *net/http.Client; _ bool; _ bool; _ requestConfig; _ sync.RWMutex; _ *User}
 layout BotAccessSettings struct {IsAccessRestricted bool `json:"is_access_restricted"`; AddedUsers []User `json:"added_users,omitempty"`}
 layout BotCommand struct {Command string `json:"command"`; Description string `json:"description"`; IsEphemeral bool `json:"is_ephemeral,omitempty"`}
 layout BotCommandScopeAllChatAdministrators struct {Type string `json:"type"`}
@@ -2919,7 +2965,7 @@ layout BusinessOpeningHoursInterval struct {OpeningMinute int64 `json:"opening_m
 layout CallbackGame struct {}
 layout CallbackQuery struct {ID string `json:"id"`; From *User `json:"from"`; Message MaybeInaccessibleMessage `json:"message,omitempty"`; InlineMessageID string `json:"inline_message_id,omitempty"`; ChatInstance string `json:"chat_instance"`; Data string `json:"data,omitempty"`; GameShortName string `json:"game_short_name,omitempty"`}
 layout Chat struct {ID int64 `json:"id"`; Type string `json:"type"`; Title string `json:"title,omitempty"`; Username string `json:"username,omitempty"`; FirstName string `json:"first_name,omitempty"`; LastName string `json:"last_name,omitempty"`; IsForum bool `json:"is_forum,omitempty"`; IsDirectMessages bool `json:"is_direct_messages,omitempty"`}
-layout ChatAdministratorRights struct {IsAnonymous bool `json:"is_anonymous"`; CanManageChat bool `json:"can_manage_chat"`; CanDeleteMessages bool `json:"can_delete_messages"`; CanManageVideoChats bool `json:"can_manage_video_chats"`; CanRestrictMembers bool `json:"can_restrict_members"`; CanPromoteMembers bool `json:"can_promote_members"`; CanChangeInfo bool `json:"can_change_info"`; CanInviteUsers bool `json:"can_invite_users"`; CanPostStories bool `json:"can_post_stories"`; CanEditStories bool `json:"can_edit_stories"`; CanDeleteStories bool `json:"can_delete_stories"`; CanPostMessages bool `json:"can_post_messages,omitempty"`; CanEditMessages bool `json:"can_edit_messages,omitempty"`; CanPinMessages bool `json:"can_pin_messages,omitempty"`; CanManageTopics bool `json:"can_manage_topics,omitempty"`; CanManageDirectMessages bool `json:"can_manage_direct_messages,omitempty"`; CanManageTags bool `json:"can_manage_tags,omitempty"`}
+layout ChatAdministratorRights struct {IsAnonymous bool `json:"is_anonymous"`; CanManageChat bool `json:"can_manage_chat"`; CanDeleteMessages bool `json:"can_delete_messages"`; CanManageVideoChats bool `json:"can_manage_video_chats"`; CanRestrictMembers bool `json:"can_restrict_members"`; CanPromoteMembers bool `json:"can_promote_members"`; CanChangeInfo bool `json:"can_change_info"`; CanInviteUsers bool `json:"can_invite_users"`; CanPostStories bool `json:"can_post_stories"`; CanEditStories bool `json:"can_edit_stories"`; CanDeleteStories bool `json:"can_delete_stories"`; CanPostMessages bool `json:"can_post_messages,omitempty"`; CanEditMessages bool `json:"can_edit_messages,omitempty"`; CanPinMessages bool `json:"can_pin_messages,omitempty"`; CanManageTopics bool `json:"can_manage_topics,omitempty"`; CanManageDirectMessages bool `json:"can_manage_direct_messages,omitempty"`; CanManageTags bool `json:"can_manage_tags,omitempty"`; CanSendWelcomeMessages bool `json:"can_send_welcome_messages"`}
 layout ChatBackground struct {Type BackgroundType `json:"type"`}
 layout ChatBoost struct {BoostID string `json:"boost_id"`; AddDate int64 `json:"add_date"`; ExpirationDate int64 `json:"expiration_date"`; Source ChatBoostSource `json:"source"`}
 layout ChatBoostAdded struct {BoostCount int64 `json:"boost_count"`}
@@ -2932,7 +2978,7 @@ layout ChatFullInfo struct {ID int64 `json:"id"`; Type string `json:"type"`; Tit
 layout ChatInviteLink struct {InviteLink string `json:"invite_link"`; Creator *User `json:"creator"`; CreatesJoinRequest bool `json:"creates_join_request"`; IsPrimary bool `json:"is_primary"`; IsRevoked bool `json:"is_revoked"`; Name string `json:"name,omitempty"`; ExpireDate int64 `json:"expire_date,omitempty"`; MemberLimit int64 `json:"member_limit,omitempty"`; PendingJoinRequestCount int64 `json:"pending_join_request_count,omitempty"`; SubscriptionPeriod int64 `json:"subscription_period,omitempty"`; SubscriptionPrice int64 `json:"subscription_price,omitempty"`}
 layout ChatJoinRequest struct {Chat *Chat `json:"chat"`; From *User `json:"from"`; UserChatID int64 `json:"user_chat_id"`; Date int64 `json:"date"`; Bio string `json:"bio,omitempty"`; InviteLink *ChatInviteLink `json:"invite_link,omitempty"`; QueryID string `json:"query_id,omitempty"`}
 layout ChatLocation struct {Location *Location `json:"location"`; Address string `json:"address"`}
-layout ChatMemberAdministrator struct {Status string `json:"status"`; User *User `json:"user"`; CanBeEdited bool `json:"can_be_edited"`; IsAnonymous bool `json:"is_anonymous"`; CanManageChat bool `json:"can_manage_chat"`; CanDeleteMessages bool `json:"can_delete_messages"`; CanManageVideoChats bool `json:"can_manage_video_chats"`; CanRestrictMembers bool `json:"can_restrict_members"`; CanPromoteMembers bool `json:"can_promote_members"`; CanChangeInfo bool `json:"can_change_info"`; CanInviteUsers bool `json:"can_invite_users"`; CanPostStories bool `json:"can_post_stories"`; CanEditStories bool `json:"can_edit_stories"`; CanDeleteStories bool `json:"can_delete_stories"`; CanPostMessages bool `json:"can_post_messages,omitempty"`; CanEditMessages bool `json:"can_edit_messages,omitempty"`; CanPinMessages bool `json:"can_pin_messages,omitempty"`; CanManageTopics bool `json:"can_manage_topics,omitempty"`; CanManageDirectMessages bool `json:"can_manage_direct_messages,omitempty"`; CanManageTags bool `json:"can_manage_tags,omitempty"`; CustomTitle string `json:"custom_title,omitempty"`}
+layout ChatMemberAdministrator struct {Status string `json:"status"`; User *User `json:"user"`; CanBeEdited bool `json:"can_be_edited"`; IsAnonymous bool `json:"is_anonymous"`; CanManageChat bool `json:"can_manage_chat"`; CanDeleteMessages bool `json:"can_delete_messages"`; CanManageVideoChats bool `json:"can_manage_video_chats"`; CanRestrictMembers bool `json:"can_restrict_members"`; CanPromoteMembers bool `json:"can_promote_members"`; CanChangeInfo bool `json:"can_change_info"`; CanInviteUsers bool `json:"can_invite_users"`; CanPostStories bool `json:"can_post_stories"`; CanEditStories bool `json:"can_edit_stories"`; CanDeleteStories bool `json:"can_delete_stories"`; CanPostMessages bool `json:"can_post_messages,omitempty"`; CanEditMessages bool `json:"can_edit_messages,omitempty"`; CanPinMessages bool `json:"can_pin_messages,omitempty"`; CanManageTopics bool `json:"can_manage_topics,omitempty"`; CanManageDirectMessages bool `json:"can_manage_direct_messages,omitempty"`; CanManageTags bool `json:"can_manage_tags,omitempty"`; CanSendWelcomeMessages bool `json:"can_send_welcome_messages"`; CustomTitle string `json:"custom_title,omitempty"`}
 layout ChatMemberBanned struct {Status string `json:"status"`; User *User `json:"user"`; UntilDate int64 `json:"until_date"`}
 layout ChatMemberLeft struct {Status string `json:"status"`; User *User `json:"user"`}
 layout ChatMemberMember struct {Status string `json:"status"`; Tag string `json:"tag,omitempty"`; User *User `json:"user"`; UntilDate int64 `json:"until_date,omitempty"`}
@@ -2954,6 +3000,7 @@ layout CloseGeneralForumTopicParams struct {ChatID any `json:"chat_id"`}
 layout CloseParams struct {}
 layout Community struct {ID int64 `json:"id"`; Name string `json:"name"`}
 layout CommunityChatAdded struct {Community *Community `json:"community"`}
+layout CommunityChatJoined struct {Community *Community `json:"community"`}
 layout CommunityChatRemoved struct {}
 layout Contact struct {PhoneNumber string `json:"phone_number"`; FirstName string `json:"first_name"`; LastName string `json:"last_name,omitempty"`; UserID int64 `json:"user_id,omitempty"`; Vcard string `json:"vcard,omitempty"`}
 layout ConvertGiftToStarsParams struct {BusinessConnectionID string `json:"business_connection_id"`; OwnedGiftID string `json:"owned_gift_id"`}
@@ -2984,13 +3031,14 @@ layout DeleteWebhookParams struct {DropPendingUpdates bool `json:"drop_pending_u
 layout Dice struct {Emoji string `json:"emoji"`; Value int64 `json:"value"`}
 layout DirectMessagePriceChanged struct {AreDirectMessagesEnabled bool `json:"are_direct_messages_enabled"`; DirectMessageStarCount int64 `json:"direct_message_star_count,omitempty"`}
 layout DirectMessagesTopic struct {TopicID int64 `json:"topic_id"`; User *User `json:"user,omitempty"`}
+layout DisabledButton struct {}
 layout Document struct {FileID string `json:"file_id"`; FileUniqueID string `json:"file_unique_id"`; Thumbnail *PhotoSize `json:"thumbnail,omitempty"`; FileName string `json:"file_name,omitempty"`; MimeType string `json:"mime_type,omitempty"`; FileSize int64 `json:"file_size,omitempty"`}
 layout EditChatInviteLinkParams struct {ChatID any `json:"chat_id"`; InviteLink string `json:"invite_link"`; Name string `json:"name,omitempty"`; ExpireDate int64 `json:"expire_date,omitempty"`; MemberLimit int64 `json:"member_limit,omitempty"`; CreatesJoinRequest bool `json:"creates_join_request,omitempty"`}
 layout EditChatSubscriptionInviteLinkParams struct {ChatID any `json:"chat_id"`; InviteLink string `json:"invite_link"`; Name string `json:"name,omitempty"`}
-layout EditEphemeralMessageCaptionParams struct {ChatID any `json:"chat_id"`; ReceiverUserID int64 `json:"receiver_user_id"`; EphemeralMessageID int64 `json:"ephemeral_message_id"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
+layout EditEphemeralMessageCaptionParams struct {ChatID any `json:"chat_id"`; ReceiverUserID int64 `json:"receiver_user_id"`; EphemeralMessageID int64 `json:"ephemeral_message_id"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
 layout EditEphemeralMessageMediaParams struct {ChatID any `json:"chat_id"`; ReceiverUserID int64 `json:"receiver_user_id"`; EphemeralMessageID int64 `json:"ephemeral_message_id"`; Media InputMedia `json:"media"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
 layout EditEphemeralMessageReplyMarkupParams struct {ChatID any `json:"chat_id"`; ReceiverUserID int64 `json:"receiver_user_id"`; EphemeralMessageID int64 `json:"ephemeral_message_id"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
-layout EditEphemeralMessageTextParams struct {ChatID any `json:"chat_id"`; ReceiverUserID int64 `json:"receiver_user_id"`; EphemeralMessageID int64 `json:"ephemeral_message_id"`; Text string `json:"text"`; ParseMode string `json:"parse_mode,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`; LinkPreviewOptions LinkPreviewOptions `json:"link_preview_options,omitempty"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
+layout EditEphemeralMessageTextParams struct {ChatID any `json:"chat_id"`; ReceiverUserID int64 `json:"receiver_user_id"`; EphemeralMessageID int64 `json:"ephemeral_message_id"`; Text string `json:"text,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`; RichMessage InputRichMessage `json:"rich_message,omitempty"`; LinkPreviewOptions LinkPreviewOptions `json:"link_preview_options,omitempty"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
 layout EditForumTopicParams struct {ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id"`; Name string `json:"name,omitempty"`; IconCustomEmojiID string `json:"icon_custom_emoji_id,omitempty"`}
 layout EditGeneralForumTopicParams struct {ChatID any `json:"chat_id"`; Name string `json:"name"`}
 layout EditMessageCaptionParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id,omitempty"`; MessageID int64 `json:"message_id,omitempty"`; InlineMessageID string `json:"inline_message_id,omitempty"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
@@ -3003,6 +3051,7 @@ layout EditStoryParams struct {BusinessConnectionID string `json:"business_conne
 layout EditUserStarSubscriptionParams struct {UserID int64 `json:"user_id"`; TelegramPaymentChargeID string `json:"telegram_payment_charge_id"`; IsCanceled bool `json:"is_canceled"`}
 layout EncryptedCredentials struct {Data string `json:"data"`; Hash string `json:"hash"`; Secret string `json:"secret"`}
 layout EncryptedPassportElement struct {Type string `json:"type"`; Data string `json:"data,omitempty"`; PhoneNumber string `json:"phone_number,omitempty"`; Email string `json:"email,omitempty"`; Files []PassportFile `json:"files,omitempty"`; FrontSide *PassportFile `json:"front_side,omitempty"`; ReverseSide *PassportFile `json:"reverse_side,omitempty"`; Selfie *PassportFile `json:"selfie,omitempty"`; Translation []PassportFile `json:"translation,omitempty"`; Hash string `json:"hash"`}
+layout EphemeralMessageParameters struct {ReceiverUserID int64 `json:"receiver_user_id"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; ReplaceCallbackQueryMessage bool `json:"replace_callback_query_message,omitempty"`}
 layout ExponentialRetryPolicy struct {MaxAttempts int; InitialDelay time.Duration; MaxDelay time.Duration; Jitter float64}
 layout ExportChatInviteLinkParams struct {ChatID any `json:"chat_id"`}
 layout ExternalReplyInfo struct {Origin MessageOrigin `json:"origin"`; Chat *Chat `json:"chat,omitempty"`; MessageID int64 `json:"message_id,omitempty"`; LinkPreviewOptions *LinkPreviewOptions `json:"link_preview_options,omitempty"`; Animation *Animation `json:"animation,omitempty"`; Audio *Audio `json:"audio,omitempty"`; Document *Document `json:"document,omitempty"`; LivePhoto *LivePhoto `json:"live_photo,omitempty"`; PaidMedia *PaidMediaInfo `json:"paid_media,omitempty"`; Photo []PhotoSize `json:"photo,omitempty"`; Sticker *Sticker `json:"sticker,omitempty"`; Story *Story `json:"story,omitempty"`; Video *Video `json:"video,omitempty"`; VideoNote *VideoNote `json:"video_note,omitempty"`; Voice *Voice `json:"voice,omitempty"`; HasMediaSpoiler bool `json:"has_media_spoiler,omitempty"`; Checklist *Checklist `json:"checklist,omitempty"`; Contact *Contact `json:"contact,omitempty"`; Dice *Dice `json:"dice,omitempty"`; Game *Game `json:"game,omitempty"`; Giveaway *Giveaway `json:"giveaway,omitempty"`; GiveawayWinners *GiveawayWinners `json:"giveaway_winners,omitempty"`; Invoice *Invoice `json:"invoice,omitempty"`; Location *Location `json:"location,omitempty"`; Poll *Poll `json:"poll,omitempty"`; Venue *Venue `json:"venue,omitempty"`}
@@ -3062,8 +3111,8 @@ layout GiveawayCreated struct {PrizeStarCount int64 `json:"prize_star_count,omit
 layout GiveawayWinners struct {Chat *Chat `json:"chat"`; GiveawayMessageID int64 `json:"giveaway_message_id"`; WinnersSelectionDate int64 `json:"winners_selection_date"`; WinnerCount int64 `json:"winner_count"`; Winners []User `json:"winners"`; AdditionalChatCount int64 `json:"additional_chat_count,omitempty"`; PrizeStarCount int64 `json:"prize_star_count,omitempty"`; PremiumSubscriptionMonthCount int64 `json:"premium_subscription_month_count,omitempty"`; UnclaimedPrizeCount int64 `json:"unclaimed_prize_count,omitempty"`; OnlyNewMembers bool `json:"only_new_members,omitempty"`; WasRefunded bool `json:"was_refunded,omitempty"`; PrizeDescription string `json:"prize_description,omitempty"`}
 layout HideGeneralForumTopicParams struct {ChatID any `json:"chat_id"`}
 layout InaccessibleMessage struct {Chat *Chat `json:"chat"`; MessageID int64 `json:"message_id"`; Date int64 `json:"date"`}
-layout InlineKeyboardButton struct {Text string `json:"text"`; IconCustomEmojiID string `json:"icon_custom_emoji_id,omitempty"`; Style string `json:"style,omitempty"`; URL string `json:"url,omitempty"`; CallbackData string `json:"callback_data,omitempty"`; WebApp *WebAppInfo `json:"web_app,omitempty"`; LoginURL *LoginUrl `json:"login_url,omitempty"`; SwitchInlineQuery string `json:"switch_inline_query,omitempty"`; SwitchInlineQueryCurrentChat string `json:"switch_inline_query_current_chat,omitempty"`; SwitchInlineQueryChosenChat *SwitchInlineQueryChosenChat `json:"switch_inline_query_chosen_chat,omitempty"`; CopyText *CopyTextButton `json:"copy_text,omitempty"`; CallbackGame *CallbackGame `json:"callback_game,omitempty"`; Pay bool `json:"pay,omitempty"`}
-layout InlineKeyboardMarkup struct {InlineKeyboard [][]InlineKeyboardButton `json:"inline_keyboard"`}
+layout InlineKeyboardButton struct {Text string `json:"text"`; IconCustomEmojiID string `json:"icon_custom_emoji_id,omitempty"`; Style string `json:"style,omitempty"`; URL string `json:"url,omitempty"`; CallbackData string `json:"callback_data,omitempty"`; WebApp *WebAppInfo `json:"web_app,omitempty"`; LoginURL *LoginUrl `json:"login_url,omitempty"`; SwitchInlineQuery string `json:"switch_inline_query,omitempty"`; SwitchInlineQueryCurrentChat string `json:"switch_inline_query_current_chat,omitempty"`; SwitchInlineQueryChosenChat *SwitchInlineQueryChosenChat `json:"switch_inline_query_chosen_chat,omitempty"`; CopyText *CopyTextButton `json:"copy_text,omitempty"`; CallbackGame *CallbackGame `json:"callback_game,omitempty"`; Pay bool `json:"pay,omitempty"`; Disabled *DisabledButton `json:"disabled,omitempty"`}
+layout InlineKeyboardMarkup struct {InlineKeyboard [][]InlineKeyboardButton `json:"inline_keyboard"`; ForceReply bool `json:"force_reply,omitempty"`}
 layout InlineQuery struct {ID string `json:"id"`; From *User `json:"from"`; Query string `json:"query"`; Offset string `json:"offset"`; ChatType string `json:"chat_type,omitempty"`; Location *Location `json:"location,omitempty"`}
 layout InlineQueryResultArticle struct {Type string `json:"type"`; ID string `json:"id"`; Title string `json:"title"`; InputMessageContent InputMessageContent `json:"input_message_content"`; ReplyMarkup *InlineKeyboardMarkup `json:"reply_markup,omitempty"`; URL string `json:"url,omitempty"`; Description string `json:"description,omitempty"`; ThumbnailURL string `json:"thumbnail_url,omitempty"`; ThumbnailWidth int64 `json:"thumbnail_width,omitempty"`; ThumbnailHeight int64 `json:"thumbnail_height,omitempty"`}
 layout InlineQueryResultAudio struct {Type string `json:"type"`; ID string `json:"id"`; AudioURL string `json:"audio_url"`; Title string `json:"title"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; Performer string `json:"performer,omitempty"`; AudioDuration int64 `json:"audio_duration,omitempty"`; ReplyMarkup *InlineKeyboardMarkup `json:"reply_markup,omitempty"`; InputMessageContent InputMessageContent `json:"input_message_content,omitempty"`}
@@ -3113,13 +3162,16 @@ layout InputRichBlockAnchor struct {Type string `json:"type"`; Name string `json
 layout InputRichBlockAnimation struct {Type string `json:"type"`; Animation *InputMediaAnimation `json:"animation"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout InputRichBlockAudio struct {Type string `json:"type"`; Audio *InputMediaAudio `json:"audio"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout InputRichBlockBlockQuotation struct {Type string `json:"type"`; Blocks []InputRichBlock `json:"blocks"`; Credit RichText `json:"credit,omitempty"`}
+layout InputRichBlockButtons struct {Type string `json:"type"`; Buttons []RichMessageButton `json:"buttons"`; Align string `json:"align,omitempty"`}
 layout InputRichBlockCollage struct {Type string `json:"type"`; Blocks []InputRichBlock `json:"blocks"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout InputRichBlockDetails struct {Type string `json:"type"`; Summary RichText `json:"summary"`; Blocks []InputRichBlock `json:"blocks"`; IsOpen bool `json:"is_open,omitempty"`}
 layout InputRichBlockDivider struct {Type string `json:"type"`}
+layout InputRichBlockDocument struct {Type string `json:"type"`; Document *InputMediaDocument `json:"document"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
+layout InputRichBlockExpandableBlockQuotation struct {Type string `json:"type"`; Text RichText `json:"text"`; Credit RichText `json:"credit,omitempty"`}
 layout InputRichBlockFooter struct {Type string `json:"type"`; Text RichText `json:"text"`}
 layout InputRichBlockList struct {Type string `json:"type"`; Items []InputRichBlockListItem `json:"items"`}
 layout InputRichBlockListItem struct {Blocks []InputRichBlock `json:"blocks"`; HasCheckbox bool `json:"has_checkbox,omitempty"`; IsChecked bool `json:"is_checked,omitempty"`; Value int64 `json:"value,omitempty"`; Type string `json:"type,omitempty"`}
-layout InputRichBlockMap struct {Type string `json:"type"`; Location *Location `json:"location"`; Zoom int64 `json:"zoom"`; Width int64 `json:"width"`; Height int64 `json:"height"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
+layout InputRichBlockMap struct {Type string `json:"type"`; Location *Location `json:"location"`; Zoom int64 `json:"zoom,omitempty"`; Width int64 `json:"width,omitempty"`; Height int64 `json:"height,omitempty"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout InputRichBlockMathematicalExpression struct {Type string `json:"type"`; Expression string `json:"expression"`}
 layout InputRichBlockParagraph struct {Type string `json:"type"`; Text RichText `json:"text"`}
 layout InputRichBlockPhoto struct {Type string `json:"type"`; Photo *InputMediaPhoto `json:"photo"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
@@ -3127,7 +3179,7 @@ layout InputRichBlockPreformatted struct {Type string `json:"type"`; Text RichTe
 layout InputRichBlockPullQuotation struct {Type string `json:"type"`; Text RichText `json:"text"`; Credit RichText `json:"credit,omitempty"`}
 layout InputRichBlockSectionHeading struct {Type string `json:"type"`; Text RichText `json:"text"`; Size int64 `json:"size"`}
 layout InputRichBlockSlideshow struct {Type string `json:"type"`; Blocks []InputRichBlock `json:"blocks"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
-layout InputRichBlockTable struct {Type string `json:"type"`; Cells [][]RichBlockTableCell `json:"cells"`; IsBordered bool `json:"is_bordered,omitempty"`; IsStriped bool `json:"is_striped,omitempty"`; Caption RichText `json:"caption,omitempty"`}
+layout InputRichBlockTable struct {Type string `json:"type"`; Cells [][]RichBlockTableCell `json:"cells"`; IsBordered bool `json:"is_bordered,omitempty"`; IsStriped bool `json:"is_striped,omitempty"`; IsCompact bool `json:"is_compact,omitempty"`; Caption RichText `json:"caption,omitempty"`}
 layout InputRichBlockThinking struct {Type string `json:"type"`; Text RichText `json:"text"`}
 layout InputRichBlockVideo struct {Type string `json:"type"`; Video *InputMediaVideo `json:"video"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout InputRichBlockVoiceNote struct {Type string `json:"type"`; VoiceNote *InputMediaVoiceNote `json:"voice_note"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
@@ -3160,9 +3212,10 @@ layout MaskPosition struct {Point string `json:"point"`; XShift float64 `json:"x
 layout MenuButtonCommands struct {Type string `json:"type"`}
 layout MenuButtonDefault struct {Type string `json:"type"`}
 layout MenuButtonWebApp struct {Type string `json:"type"`; Text string `json:"text"`; WebApp *WebAppInfo `json:"web_app"`}
-layout Message struct {MessageID int64 `json:"message_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopic *DirectMessagesTopic `json:"direct_messages_topic,omitempty"`; From *User `json:"from,omitempty"`; SenderChat *Chat `json:"sender_chat,omitempty"`; SenderBoostCount int64 `json:"sender_boost_count,omitempty"`; SenderBusinessBot *User `json:"sender_business_bot,omitempty"`; SenderTag string `json:"sender_tag,omitempty"`; ReceiverUser *User `json:"receiver_user,omitempty"`; EphemeralMessageID int64 `json:"ephemeral_message_id,omitempty"`; Date int64 `json:"date"`; GuestQueryID string `json:"guest_query_id,omitempty"`; BusinessConnectionID string `json:"business_connection_id,omitempty"`; Chat *Chat `json:"chat"`; ForwardOrigin MessageOrigin `json:"forward_origin,omitempty"`; IsTopicMessage bool `json:"is_topic_message,omitempty"`; IsAutomaticForward bool `json:"is_automatic_forward,omitempty"`; ReplyToMessage *Message `json:"reply_to_message,omitempty"`; ExternalReply *ExternalReplyInfo `json:"external_reply,omitempty"`; Quote *TextQuote `json:"quote,omitempty"`; ReplyToStory *Story `json:"reply_to_story,omitempty"`; ReplyToChecklistTaskID int64 `json:"reply_to_checklist_task_id,omitempty"`; ReplyToPollOptionID string `json:"reply_to_poll_option_id,omitempty"`; ViaBot *User `json:"via_bot,omitempty"`; GuestBotCallerUser *User `json:"guest_bot_caller_user,omitempty"`; GuestBotCallerChat *Chat `json:"guest_bot_caller_chat,omitempty"`; EditDate int64 `json:"edit_date,omitempty"`; HasProtectedContent bool `json:"has_protected_content,omitempty"`; IsFromOffline bool `json:"is_from_offline,omitempty"`; IsPaidPost bool `json:"is_paid_post,omitempty"`; MediaGroupID string `json:"media_group_id,omitempty"`; AuthorSignature string `json:"author_signature,omitempty"`; PaidStarCount int64 `json:"paid_star_count,omitempty"`; Text string `json:"text,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`; LinkPreviewOptions *LinkPreviewOptions `json:"link_preview_options,omitempty"`; SuggestedPostInfo *SuggestedPostInfo `json:"suggested_post_info,omitempty"`; EffectID string `json:"effect_id,omitempty"`; RichMessage *RichMessage `json:"rich_message,omitempty"`; Animation *Animation `json:"animation,omitempty"`; Audio *Audio `json:"audio,omitempty"`; Document *Document `json:"document,omitempty"`; LivePhoto *LivePhoto `json:"live_photo,omitempty"`; PaidMedia *PaidMediaInfo `json:"paid_media,omitempty"`; Photo []PhotoSize `json:"photo,omitempty"`; Sticker *Sticker `json:"sticker,omitempty"`; Story *Story `json:"story,omitempty"`; Video *Video `json:"video,omitempty"`; VideoNote *VideoNote `json:"video_note,omitempty"`; Voice *Voice `json:"voice,omitempty"`; Caption string `json:"caption,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasMediaSpoiler bool `json:"has_media_spoiler,omitempty"`; Checklist *Checklist `json:"checklist,omitempty"`; Contact *Contact `json:"contact,omitempty"`; Dice *Dice `json:"dice,omitempty"`; Game *Game `json:"game,omitempty"`; Poll *Poll `json:"poll,omitempty"`; Venue *Venue `json:"venue,omitempty"`; Location *Location `json:"location,omitempty"`; NewChatMembers []User `json:"new_chat_members,omitempty"`; LeftChatMember *User `json:"left_chat_member,omitempty"`; ChatOwnerLeft *ChatOwnerLeft `json:"chat_owner_left,omitempty"`; ChatOwnerChanged *ChatOwnerChanged `json:"chat_owner_changed,omitempty"`; NewChatTitle string `json:"new_chat_title,omitempty"`; NewChatPhoto []PhotoSize `json:"new_chat_photo,omitempty"`; DeleteChatPhoto bool `json:"delete_chat_photo,omitempty"`; GroupChatCreated bool `json:"group_chat_created,omitempty"`; SupergroupChatCreated bool `json:"supergroup_chat_created,omitempty"`; ChannelChatCreated bool `json:"channel_chat_created,omitempty"`; MessageAutoDeleteTimerChanged *MessageAutoDeleteTimerChanged `json:"message_auto_delete_timer_changed,omitempty"`; MigrateToChatID int64 `json:"migrate_to_chat_id,omitempty"`; MigrateFromChatID int64 `json:"migrate_from_chat_id,omitempty"`; PinnedMessage MaybeInaccessibleMessage `json:"pinned_message,omitempty"`; Invoice *Invoice `json:"invoice,omitempty"`; SuccessfulPayment *SuccessfulPayment `json:"successful_payment,omitempty"`; RefundedPayment *RefundedPayment `json:"refunded_payment,omitempty"`; UsersShared *UsersShared `json:"users_shared,omitempty"`; ChatShared *ChatShared `json:"chat_shared,omitempty"`; Gift *GiftInfo `json:"gift,omitempty"`; UniqueGift *UniqueGiftInfo `json:"unique_gift,omitempty"`; GiftUpgradeSent *GiftInfo `json:"gift_upgrade_sent,omitempty"`; ConnectedWebsite string `json:"connected_website,omitempty"`; WriteAccessAllowed *WriteAccessAllowed `json:"write_access_allowed,omitempty"`; PassportData *PassportData `json:"passport_data,omitempty"`; ProximityAlertTriggered *ProximityAlertTriggered `json:"proximity_alert_triggered,omitempty"`; BoostAdded *ChatBoostAdded `json:"boost_added,omitempty"`; ChatBackgroundSet *ChatBackground `json:"chat_background_set,omitempty"`; ChecklistTasksDone *ChecklistTasksDone `json:"checklist_tasks_done,omitempty"`; ChecklistTasksAdded *ChecklistTasksAdded `json:"checklist_tasks_added,omitempty"`; CommunityChatAdded *CommunityChatAdded `json:"community_chat_added,omitempty"`; CommunityChatRemoved *CommunityChatRemoved `json:"community_chat_removed,omitempty"`; DirectMessagePriceChanged *DirectMessagePriceChanged `json:"direct_message_price_changed,omitempty"`; ForumTopicCreated *ForumTopicCreated `json:"forum_topic_created,omitempty"`; ForumTopicEdited *ForumTopicEdited `json:"forum_topic_edited,omitempty"`; ForumTopicClosed *ForumTopicClosed `json:"forum_topic_closed,omitempty"`; ForumTopicReopened *ForumTopicReopened `json:"forum_topic_reopened,omitempty"`; GeneralForumTopicHidden *GeneralForumTopicHidden `json:"general_forum_topic_hidden,omitempty"`; GeneralForumTopicUnhidden *GeneralForumTopicUnhidden `json:"general_forum_topic_unhidden,omitempty"`; GiveawayCreated *GiveawayCreated `json:"giveaway_created,omitempty"`; Giveaway *Giveaway `json:"giveaway,omitempty"`; GiveawayWinners *GiveawayWinners `json:"giveaway_winners,omitempty"`; GiveawayCompleted *GiveawayCompleted `json:"giveaway_completed,omitempty"`; ManagedBotCreated *ManagedBotCreated `json:"managed_bot_created,omitempty"`; PaidMessagePriceChanged *PaidMessagePriceChanged `json:"paid_message_price_changed,omitempty"`; PollOptionAdded *PollOptionAdded `json:"poll_option_added,omitempty"`; PollOptionDeleted *PollOptionDeleted `json:"poll_option_deleted,omitempty"`; SuggestedPostApproved *SuggestedPostApproved `json:"suggested_post_approved,omitempty"`; SuggestedPostApprovalFailed *SuggestedPostApprovalFailed `json:"suggested_post_approval_failed,omitempty"`; SuggestedPostDeclined *SuggestedPostDeclined `json:"suggested_post_declined,omitempty"`; SuggestedPostPaid *SuggestedPostPaid `json:"suggested_post_paid,omitempty"`; SuggestedPostRefunded *SuggestedPostRefunded `json:"suggested_post_refunded,omitempty"`; VideoChatScheduled *VideoChatScheduled `json:"video_chat_scheduled,omitempty"`; VideoChatStarted *VideoChatStarted `json:"video_chat_started,omitempty"`; VideoChatEnded *VideoChatEnded `json:"video_chat_ended,omitempty"`; VideoChatParticipantsInvited *VideoChatParticipantsInvited `json:"video_chat_participants_invited,omitempty"`; WebAppData *WebAppData `json:"web_app_data,omitempty"`; ReplyMarkup *InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
+layout Message struct {MessageID int64 `json:"message_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopic *DirectMessagesTopic `json:"direct_messages_topic,omitempty"`; From *User `json:"from,omitempty"`; SenderChat *Chat `json:"sender_chat,omitempty"`; SenderBoostCount int64 `json:"sender_boost_count,omitempty"`; SenderBusinessBot *User `json:"sender_business_bot,omitempty"`; SenderTag string `json:"sender_tag,omitempty"`; ReceiverUser *User `json:"receiver_user,omitempty"`; EphemeralMessageID int64 `json:"ephemeral_message_id,omitempty"`; Date int64 `json:"date"`; GuestQueryID string `json:"guest_query_id,omitempty"`; BusinessConnectionID string `json:"business_connection_id,omitempty"`; Chat *Chat `json:"chat"`; ForwardOrigin MessageOrigin `json:"forward_origin,omitempty"`; IsTopicMessage bool `json:"is_topic_message,omitempty"`; IsAutomaticForward bool `json:"is_automatic_forward,omitempty"`; ReplyToMessage *Message `json:"reply_to_message,omitempty"`; ExternalReply *ExternalReplyInfo `json:"external_reply,omitempty"`; Quote *TextQuote `json:"quote,omitempty"`; ReplyToStory *Story `json:"reply_to_story,omitempty"`; ReplyToChecklistTaskID int64 `json:"reply_to_checklist_task_id,omitempty"`; ReplyToPollOptionID string `json:"reply_to_poll_option_id,omitempty"`; ViaBot *User `json:"via_bot,omitempty"`; GuestBotCallerUser *User `json:"guest_bot_caller_user,omitempty"`; GuestBotCallerChat *Chat `json:"guest_bot_caller_chat,omitempty"`; EditDate int64 `json:"edit_date,omitempty"`; HasProtectedContent bool `json:"has_protected_content,omitempty"`; IsFromOffline bool `json:"is_from_offline,omitempty"`; IsPaidPost bool `json:"is_paid_post,omitempty"`; MediaGroupID string `json:"media_group_id,omitempty"`; AuthorSignature string `json:"author_signature,omitempty"`; PaidStarCount int64 `json:"paid_star_count,omitempty"`; Text string `json:"text,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`; LinkPreviewOptions *LinkPreviewOptions `json:"link_preview_options,omitempty"`; SuggestedPostInfo *SuggestedPostInfo `json:"suggested_post_info,omitempty"`; EffectID string `json:"effect_id,omitempty"`; RichMessage *RichMessage `json:"rich_message,omitempty"`; Animation *Animation `json:"animation,omitempty"`; Audio *Audio `json:"audio,omitempty"`; Document *Document `json:"document,omitempty"`; LivePhoto *LivePhoto `json:"live_photo,omitempty"`; PaidMedia *PaidMediaInfo `json:"paid_media,omitempty"`; Photo []PhotoSize `json:"photo,omitempty"`; Sticker *Sticker `json:"sticker,omitempty"`; Story *Story `json:"story,omitempty"`; Video *Video `json:"video,omitempty"`; VideoNote *VideoNote `json:"video_note,omitempty"`; Voice *Voice `json:"voice,omitempty"`; Caption string `json:"caption,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasMediaSpoiler bool `json:"has_media_spoiler,omitempty"`; Checklist *Checklist `json:"checklist,omitempty"`; Contact *Contact `json:"contact,omitempty"`; Dice *Dice `json:"dice,omitempty"`; Game *Game `json:"game,omitempty"`; Poll *Poll `json:"poll,omitempty"`; Venue *Venue `json:"venue,omitempty"`; Location *Location `json:"location,omitempty"`; NewChatMembers []User `json:"new_chat_members,omitempty"`; LeftChatMember *User `json:"left_chat_member,omitempty"`; ChatOwnerLeft *ChatOwnerLeft `json:"chat_owner_left,omitempty"`; ChatOwnerChanged *ChatOwnerChanged `json:"chat_owner_changed,omitempty"`; NewChatTitle string `json:"new_chat_title,omitempty"`; NewChatPhoto []PhotoSize `json:"new_chat_photo,omitempty"`; DeleteChatPhoto bool `json:"delete_chat_photo,omitempty"`; GroupChatCreated bool `json:"group_chat_created,omitempty"`; SupergroupChatCreated bool `json:"supergroup_chat_created,omitempty"`; ChannelChatCreated bool `json:"channel_chat_created,omitempty"`; MessageAutoDeleteTimerChanged *MessageAutoDeleteTimerChanged `json:"message_auto_delete_timer_changed,omitempty"`; MigrateToChatID int64 `json:"migrate_to_chat_id,omitempty"`; MigrateFromChatID int64 `json:"migrate_from_chat_id,omitempty"`; PinnedMessage MaybeInaccessibleMessage `json:"pinned_message,omitempty"`; Invoice *Invoice `json:"invoice,omitempty"`; SuccessfulPayment *SuccessfulPayment `json:"successful_payment,omitempty"`; RefundedPayment *RefundedPayment `json:"refunded_payment,omitempty"`; UsersShared *UsersShared `json:"users_shared,omitempty"`; ChatShared *ChatShared `json:"chat_shared,omitempty"`; Gift *GiftInfo `json:"gift,omitempty"`; UniqueGift *UniqueGiftInfo `json:"unique_gift,omitempty"`; GiftUpgradeSent *GiftInfo `json:"gift_upgrade_sent,omitempty"`; ConnectedWebsite string `json:"connected_website,omitempty"`; WriteAccessAllowed *WriteAccessAllowed `json:"write_access_allowed,omitempty"`; PassportData *PassportData `json:"passport_data,omitempty"`; ProximityAlertTriggered *ProximityAlertTriggered `json:"proximity_alert_triggered,omitempty"`; BoostAdded *ChatBoostAdded `json:"boost_added,omitempty"`; ChatBackgroundSet *ChatBackground `json:"chat_background_set,omitempty"`; ChecklistTasksDone *ChecklistTasksDone `json:"checklist_tasks_done,omitempty"`; ChecklistTasksAdded *ChecklistTasksAdded `json:"checklist_tasks_added,omitempty"`; CommunityChatAdded *CommunityChatAdded `json:"community_chat_added,omitempty"`; CommunityChatJoined *CommunityChatJoined `json:"community_chat_joined,omitempty"`; CommunityChatRemoved *CommunityChatRemoved `json:"community_chat_removed,omitempty"`; DirectMessagePriceChanged *DirectMessagePriceChanged `json:"direct_message_price_changed,omitempty"`; ForumTopicCreated *ForumTopicCreated `json:"forum_topic_created,omitempty"`; ForumTopicEdited *ForumTopicEdited `json:"forum_topic_edited,omitempty"`; ForumTopicClosed *ForumTopicClosed `json:"forum_topic_closed,omitempty"`; ForumTopicReopened *ForumTopicReopened `json:"forum_topic_reopened,omitempty"`; GeneralForumTopicHidden *GeneralForumTopicHidden `json:"general_forum_topic_hidden,omitempty"`; GeneralForumTopicUnhidden *GeneralForumTopicUnhidden `json:"general_forum_topic_unhidden,omitempty"`; GiveawayCreated *GiveawayCreated `json:"giveaway_created,omitempty"`; Giveaway *Giveaway `json:"giveaway,omitempty"`; GiveawayWinners *GiveawayWinners `json:"giveaway_winners,omitempty"`; GiveawayCompleted *GiveawayCompleted `json:"giveaway_completed,omitempty"`; ManagedBotCreated *ManagedBotCreated `json:"managed_bot_created,omitempty"`; PaidMessagePriceChanged *PaidMessagePriceChanged `json:"paid_message_price_changed,omitempty"`; PollOptionAdded *PollOptionAdded `json:"poll_option_added,omitempty"`; PollOptionDeleted *PollOptionDeleted `json:"poll_option_deleted,omitempty"`; SuggestedPostApproved *SuggestedPostApproved `json:"suggested_post_approved,omitempty"`; SuggestedPostApprovalFailed *SuggestedPostApprovalFailed `json:"suggested_post_approval_failed,omitempty"`; SuggestedPostDeclined *SuggestedPostDeclined `json:"suggested_post_declined,omitempty"`; SuggestedPostPaid *SuggestedPostPaid `json:"suggested_post_paid,omitempty"`; SuggestedPostRefunded *SuggestedPostRefunded `json:"suggested_post_refunded,omitempty"`; VideoChatScheduled *VideoChatScheduled `json:"video_chat_scheduled,omitempty"`; VideoChatStarted *VideoChatStarted `json:"video_chat_started,omitempty"`; VideoChatEnded *VideoChatEnded `json:"video_chat_ended,omitempty"`; VideoChatParticipantsInvited *VideoChatParticipantsInvited `json:"video_chat_participants_invited,omitempty"`; WebAppData *WebAppData `json:"web_app_data,omitempty"`; ReplyMarkup *InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
 layout MessageAutoDeleteTimerChanged struct {MessageAutoDeleteTime int64 `json:"message_auto_delete_time"`}
 layout MessageEntity struct {Type string `json:"type"`; Offset int64 `json:"offset"`; Length int64 `json:"length"`; URL string `json:"url,omitempty"`; User *User `json:"user,omitempty"`; Language string `json:"language,omitempty"`; CustomEmojiID string `json:"custom_emoji_id,omitempty"`; UnixTime int64 `json:"unix_time,omitempty"`; DateTimeFormat string `json:"date_time_format,omitempty"`}
+layout MessageGenerationStopped struct {Chat *Chat `json:"chat"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DraftID int64 `json:"draft_id"`}
 layout MessageId struct {MessageID int64 `json:"message_id"`}
 layout MessageOrBool struct {Message *Message; Bool bool; IsBool bool}
 layout MessageOriginChannel struct {Type string `json:"type"`; Date int64 `json:"date"`; Chat *Chat `json:"chat"`; MessageID int64 `json:"message_id"`; AuthorSignature string `json:"author_signature,omitempty"`}
@@ -3205,7 +3258,7 @@ layout PostStoryParams struct {BusinessConnectionID string `json:"business_conne
 layout PreCheckoutQuery struct {ID string `json:"id"`; From *User `json:"from"`; Currency string `json:"currency"`; TotalAmount int64 `json:"total_amount"`; InvoicePayload string `json:"invoice_payload"`; ShippingOptionID string `json:"shipping_option_id,omitempty"`; OrderInfo *OrderInfo `json:"order_info,omitempty"`}
 layout PreparedInlineMessage struct {ID string `json:"id"`; ExpirationDate int64 `json:"expiration_date"`}
 layout PreparedKeyboardButton struct {ID string `json:"id"`}
-layout PromoteChatMemberParams struct {ChatID any `json:"chat_id"`; UserID int64 `json:"user_id"`; IsAnonymous bool `json:"is_anonymous,omitempty"`; CanManageChat bool `json:"can_manage_chat,omitempty"`; CanDeleteMessages bool `json:"can_delete_messages,omitempty"`; CanManageVideoChats bool `json:"can_manage_video_chats,omitempty"`; CanRestrictMembers bool `json:"can_restrict_members,omitempty"`; CanPromoteMembers bool `json:"can_promote_members,omitempty"`; CanChangeInfo bool `json:"can_change_info,omitempty"`; CanInviteUsers bool `json:"can_invite_users,omitempty"`; CanPostStories bool `json:"can_post_stories,omitempty"`; CanEditStories bool `json:"can_edit_stories,omitempty"`; CanDeleteStories bool `json:"can_delete_stories,omitempty"`; CanPostMessages bool `json:"can_post_messages,omitempty"`; CanEditMessages bool `json:"can_edit_messages,omitempty"`; CanPinMessages bool `json:"can_pin_messages,omitempty"`; CanManageTopics bool `json:"can_manage_topics,omitempty"`; CanManageDirectMessages bool `json:"can_manage_direct_messages,omitempty"`; CanManageTags bool `json:"can_manage_tags,omitempty"`}
+layout PromoteChatMemberParams struct {ChatID any `json:"chat_id"`; UserID int64 `json:"user_id"`; IsAnonymous bool `json:"is_anonymous,omitempty"`; CanManageChat bool `json:"can_manage_chat,omitempty"`; CanDeleteMessages bool `json:"can_delete_messages,omitempty"`; CanManageVideoChats bool `json:"can_manage_video_chats,omitempty"`; CanRestrictMembers bool `json:"can_restrict_members,omitempty"`; CanPromoteMembers bool `json:"can_promote_members,omitempty"`; CanChangeInfo bool `json:"can_change_info,omitempty"`; CanInviteUsers bool `json:"can_invite_users,omitempty"`; CanPostStories bool `json:"can_post_stories,omitempty"`; CanEditStories bool `json:"can_edit_stories,omitempty"`; CanDeleteStories bool `json:"can_delete_stories,omitempty"`; CanPostMessages bool `json:"can_post_messages,omitempty"`; CanEditMessages bool `json:"can_edit_messages,omitempty"`; CanPinMessages bool `json:"can_pin_messages,omitempty"`; CanManageTopics bool `json:"can_manage_topics,omitempty"`; CanManageDirectMessages bool `json:"can_manage_direct_messages,omitempty"`; CanManageTags bool `json:"can_manage_tags,omitempty"`; CanSendWelcomeMessages bool `json:"can_send_welcome_messages,omitempty"`}
 layout ProximityAlertTriggered struct {Traveler *User `json:"traveler"`; Watcher *User `json:"watcher"`; Distance int64 `json:"distance"`}
 layout ReactionCount struct {Type ReactionType `json:"type"`; TotalCount int64 `json:"total_count"`}
 layout ReactionTypeCustomEmoji struct {Type string `json:"type"`; CustomEmojiID string `json:"custom_emoji_id"`}
@@ -3222,7 +3275,7 @@ layout ReopenForumTopicParams struct {ChatID any `json:"chat_id"`; MessageThread
 layout ReopenGeneralForumTopicParams struct {ChatID any `json:"chat_id"`}
 layout ReplaceManagedBotTokenParams struct {UserID int64 `json:"user_id"`}
 layout ReplaceStickerInSetParams struct {UserID int64 `json:"user_id"`; Name string `json:"name"`; OldSticker string `json:"old_sticker"`; Sticker InputSticker `json:"sticker"`}
-layout ReplyKeyboardMarkup struct {Keyboard [][]KeyboardButton `json:"keyboard"`; IsPersistent bool `json:"is_persistent,omitempty"`; ResizeKeyboard bool `json:"resize_keyboard,omitempty"`; OneTimeKeyboard bool `json:"one_time_keyboard,omitempty"`; InputFieldPlaceholder string `json:"input_field_placeholder,omitempty"`; Selective bool `json:"selective,omitempty"`}
+layout ReplyKeyboardMarkup struct {Keyboard [][]KeyboardButton `json:"keyboard"`; IsPersistent bool `json:"is_persistent,omitempty"`; ResizeKeyboard bool `json:"resize_keyboard,omitempty"`; OneTimeKeyboard bool `json:"one_time_keyboard,omitempty"`; InputFieldPlaceholder string `json:"input_field_placeholder,omitempty"`; Selective bool `json:"selective,omitempty"`; ForceReply bool `json:"force_reply,omitempty"`}
 layout ReplyKeyboardRemove struct {RemoveKeyboard bool `json:"remove_keyboard"`; Selective bool `json:"selective,omitempty"`}
 layout ReplyParameters struct {MessageID int64 `json:"message_id,omitempty"`; ChatID any `json:"chat_id,omitempty"`; EphemeralMessageID int64 `json:"ephemeral_message_id,omitempty"`; AllowSendingWithoutReply bool `json:"allow_sending_without_reply,omitempty"`; Quote string `json:"quote,omitempty"`; QuoteParseMode string `json:"quote_parse_mode,omitempty"`; QuoteEntities []MessageEntity `json:"quote_entities,omitempty"`; QuotePosition int64 `json:"quote_position,omitempty"`; ChecklistTaskID int64 `json:"checklist_task_id,omitempty"`; PollOptionID string `json:"poll_option_id,omitempty"`}
 layout RepostStoryParams struct {BusinessConnectionID string `json:"business_connection_id"`; FromChatID int64 `json:"from_chat_id"`; FromStoryID int64 `json:"from_story_id"`; ActivePeriod int64 `json:"active_period"`; PostToChatPage bool `json:"post_to_chat_page,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`}
@@ -3238,10 +3291,13 @@ layout RichBlockAnchor struct {Type string `json:"type"`; Name string `json:"nam
 layout RichBlockAnimation struct {Type string `json:"type"`; Animation *Animation `json:"animation"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout RichBlockAudio struct {Type string `json:"type"`; Audio *Audio `json:"audio"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout RichBlockBlockQuotation struct {Type string `json:"type"`; Blocks []RichBlock `json:"blocks"`; Credit RichText `json:"credit,omitempty"`}
+layout RichBlockButtons struct {Type string `json:"type"`; Buttons []RichMessageButton `json:"buttons"`; Align string `json:"align,omitempty"`}
 layout RichBlockCaption struct {Text RichText `json:"text"`; Credit RichText `json:"credit,omitempty"`}
 layout RichBlockCollage struct {Type string `json:"type"`; Blocks []RichBlock `json:"blocks"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout RichBlockDetails struct {Type string `json:"type"`; Summary RichText `json:"summary"`; Blocks []RichBlock `json:"blocks"`; IsOpen bool `json:"is_open,omitempty"`}
 layout RichBlockDivider struct {Type string `json:"type"`}
+layout RichBlockDocument struct {Type string `json:"type"`; Document *Document `json:"document"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
+layout RichBlockExpandableBlockQuotation struct {Type string `json:"type"`; Text RichText `json:"text"`; Credit RichText `json:"credit,omitempty"`}
 layout RichBlockFooter struct {Type string `json:"type"`; Text RichText `json:"text"`}
 layout RichBlockList struct {Type string `json:"type"`; Items []RichBlockListItem `json:"items"`}
 layout RichBlockListItem struct {Label string `json:"label"`; Blocks []RichBlock `json:"blocks"`; HasCheckbox bool `json:"has_checkbox,omitempty"`; IsChecked bool `json:"is_checked,omitempty"`; Value int64 `json:"value,omitempty"`; Type string `json:"type,omitempty"`}
@@ -3253,17 +3309,19 @@ layout RichBlockPreformatted struct {Type string `json:"type"`; Text RichText `j
 layout RichBlockPullQuotation struct {Type string `json:"type"`; Text RichText `json:"text"`; Credit RichText `json:"credit,omitempty"`}
 layout RichBlockSectionHeading struct {Type string `json:"type"`; Text RichText `json:"text"`; Size int64 `json:"size"`}
 layout RichBlockSlideshow struct {Type string `json:"type"`; Blocks []RichBlock `json:"blocks"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
-layout RichBlockTable struct {Type string `json:"type"`; Cells [][]RichBlockTableCell `json:"cells"`; IsBordered bool `json:"is_bordered,omitempty"`; IsStriped bool `json:"is_striped,omitempty"`; Caption RichText `json:"caption,omitempty"`}
+layout RichBlockTable struct {Type string `json:"type"`; Cells [][]RichBlockTableCell `json:"cells"`; IsBordered bool `json:"is_bordered,omitempty"`; IsStriped bool `json:"is_striped,omitempty"`; IsCompact bool `json:"is_compact,omitempty"`; Caption RichText `json:"caption,omitempty"`}
 layout RichBlockTableCell struct {Text RichText `json:"text,omitempty"`; IsHeader bool `json:"is_header,omitempty"`; Colspan int64 `json:"colspan,omitempty"`; Rowspan int64 `json:"rowspan,omitempty"`; Align string `json:"align"`; Valign string `json:"valign"`}
 layout RichBlockThinking struct {Type string `json:"type"`; Text RichText `json:"text"`}
 layout RichBlockVideo struct {Type string `json:"type"`; Video *Video `json:"video"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout RichBlockVoiceNote struct {Type string `json:"type"`; VoiceNote *Voice `json:"voice_note"`; Caption *RichBlockCaption `json:"caption,omitempty"`}
 layout RichMessage struct {Blocks []RichBlock `json:"blocks"`; IsRtl bool `json:"is_rtl,omitempty"`}
+layout RichMessageButton struct {Text RichText `json:"text"`; Style string `json:"style,omitempty"`; URL string `json:"url,omitempty"`; CallbackData string `json:"callback_data,omitempty"`; WebApp *WebAppInfo `json:"web_app,omitempty"`; LoginURL *LoginUrl `json:"login_url,omitempty"`; SwitchInlineQuery string `json:"switch_inline_query,omitempty"`; SwitchInlineQueryCurrentChat string `json:"switch_inline_query_current_chat,omitempty"`; SwitchInlineQueryChosenChat *SwitchInlineQueryChosenChat `json:"switch_inline_query_chosen_chat,omitempty"`; CopyText *CopyTextButton `json:"copy_text,omitempty"`; Disabled *DisabledButton `json:"disabled,omitempty"`}
 layout RichTextAnchor struct {Type string `json:"type"`; Name string `json:"name"`}
 layout RichTextAnchorLink struct {Type string `json:"type"`; Text RichText `json:"text"`; AnchorName string `json:"anchor_name"`}
 layout RichTextBankCardNumber struct {Type string `json:"type"`; Text RichText `json:"text"`; BankCardNumber string `json:"bank_card_number"`}
 layout RichTextBold struct {Type string `json:"type"`; Text RichText `json:"text"`}
 layout RichTextBotCommand struct {Type string `json:"type"`; Text RichText `json:"text"`; BotCommand string `json:"bot_command"`}
+layout RichTextButton struct {Type string `json:"type"`; Button *RichMessageButton `json:"button"`}
 layout RichTextCashtag struct {Type string `json:"type"`; Text RichText `json:"text"`; Cashtag string `json:"cashtag"`}
 layout RichTextCode struct {Type string `json:"type"`; Text RichText `json:"text"`}
 layout RichTextCustomEmoji struct {Type string `json:"type"`; CustomEmojiID string `json:"custom_emoji_id"`; AlternativeText string `json:"alternative_text"`}
@@ -3286,32 +3344,32 @@ layout RichTextUnderline struct {Type string `json:"type"`; Text RichText `json:
 layout RichTextUrl struct {Type string `json:"type"`; Text RichText `json:"text"`; URL string `json:"url"`}
 layout SavePreparedInlineMessageParams struct {UserID int64 `json:"user_id"`; Result InlineQueryResult `json:"result"`; AllowUserChats bool `json:"allow_user_chats,omitempty"`; AllowBotChats bool `json:"allow_bot_chats,omitempty"`; AllowGroupChats bool `json:"allow_group_chats,omitempty"`; AllowChannelChats bool `json:"allow_channel_chats,omitempty"`}
 layout SavePreparedKeyboardButtonParams struct {UserID int64 `json:"user_id"`; Button KeyboardButton `json:"button"`}
-layout SendAnimationParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Animation any `json:"animation"`; Duration int64 `json:"duration,omitempty"`; Width int64 `json:"width,omitempty"`; Height int64 `json:"height,omitempty"`; Thumbnail any `json:"thumbnail,omitempty"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendAudioParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Audio any `json:"audio"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; Duration int64 `json:"duration,omitempty"`; Performer string `json:"performer,omitempty"`; Title string `json:"title,omitempty"`; Thumbnail any `json:"thumbnail,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendAnimationParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Animation any `json:"animation"`; Duration int64 `json:"duration,omitempty"`; Width int64 `json:"width,omitempty"`; Height int64 `json:"height,omitempty"`; Thumbnail any `json:"thumbnail,omitempty"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendAudioParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Audio any `json:"audio"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; Duration int64 `json:"duration,omitempty"`; Performer string `json:"performer,omitempty"`; Title string `json:"title,omitempty"`; Thumbnail any `json:"thumbnail,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
 layout SendChatActionParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; Action string `json:"action"`}
 layout SendChatJoinRequestWebAppParams struct {ChatJoinRequestQueryID string `json:"chat_join_request_query_id"`; WebAppURL string `json:"web_app_url"`}
 layout SendChecklistParams struct {BusinessConnectionID string `json:"business_connection_id"`; ChatID any `json:"chat_id"`; Checklist InputChecklist `json:"checklist"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
-layout SendContactParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; PhoneNumber string `json:"phone_number"`; FirstName string `json:"first_name"`; LastName string `json:"last_name,omitempty"`; Vcard string `json:"vcard,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendContactParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; PhoneNumber string `json:"phone_number"`; FirstName string `json:"first_name"`; LastName string `json:"last_name,omitempty"`; Vcard string `json:"vcard,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
 layout SendDiceParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; Emoji string `json:"emoji,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendDocumentParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Document any `json:"document"`; Thumbnail any `json:"thumbnail,omitempty"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; DisableContentTypeDetection bool `json:"disable_content_type_detection,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendDocumentParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Document any `json:"document"`; Thumbnail any `json:"thumbnail,omitempty"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; DisableContentTypeDetection bool `json:"disable_content_type_detection,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
 layout SendGameParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; GameShortName string `json:"game_short_name"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
 layout SendGiftParams struct {UserID int64 `json:"user_id,omitempty"`; ChatID any `json:"chat_id,omitempty"`; GiftID string `json:"gift_id"`; PayForUpgrade bool `json:"pay_for_upgrade,omitempty"`; Text string `json:"text,omitempty"`; TextParseMode string `json:"text_parse_mode,omitempty"`; TextEntities []MessageEntity `json:"text_entities,omitempty"`}
 layout SendInvoiceParams struct {ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; Title string `json:"title"`; Description string `json:"description"`; Payload string `json:"payload"`; ProviderToken string `json:"provider_token,omitempty"`; Currency string `json:"currency"`; Prices []LabeledPrice `json:"prices"`; MaxTipAmount int64 `json:"max_tip_amount,omitempty"`; SuggestedTipAmounts []int64 `json:"suggested_tip_amounts,omitempty"`; StartParameter string `json:"start_parameter,omitempty"`; ProviderData string `json:"provider_data,omitempty"`; PhotoURL string `json:"photo_url,omitempty"`; PhotoSize int64 `json:"photo_size,omitempty"`; PhotoWidth int64 `json:"photo_width,omitempty"`; PhotoHeight int64 `json:"photo_height,omitempty"`; NeedName bool `json:"need_name,omitempty"`; NeedPhoneNumber bool `json:"need_phone_number,omitempty"`; NeedEmail bool `json:"need_email,omitempty"`; NeedShippingAddress bool `json:"need_shipping_address,omitempty"`; SendPhoneNumberToProvider bool `json:"send_phone_number_to_provider,omitempty"`; SendEmailToProvider bool `json:"send_email_to_provider,omitempty"`; IsFlexible bool `json:"is_flexible,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup InlineKeyboardMarkup `json:"reply_markup,omitempty"`}
-layout SendLivePhotoParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; LivePhoto any `json:"live_photo"`; Photo any `json:"photo"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendLocationParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Latitude float64 `json:"latitude"`; Longitude float64 `json:"longitude"`; HorizontalAccuracy float64 `json:"horizontal_accuracy,omitempty"`; LivePeriod int64 `json:"live_period,omitempty"`; Heading int64 `json:"heading,omitempty"`; ProximityAlertRadius int64 `json:"proximity_alert_radius,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendLivePhotoParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; LivePhoto any `json:"live_photo"`; Photo any `json:"photo"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendLocationParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Latitude float64 `json:"latitude"`; Longitude float64 `json:"longitude"`; HorizontalAccuracy float64 `json:"horizontal_accuracy,omitempty"`; LivePeriod int64 `json:"live_period,omitempty"`; Heading int64 `json:"heading,omitempty"`; ProximityAlertRadius int64 `json:"proximity_alert_radius,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
 layout SendMediaGroupParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; Media []InputMedia `json:"media"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`}
-layout SendMessageDraftParams struct {ChatID int64 `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DraftID int64 `json:"draft_id"`; Text string `json:"text,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`}
-layout SendMessageParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Text string `json:"text"`; ParseMode string `json:"parse_mode,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`; LinkPreviewOptions LinkPreviewOptions `json:"link_preview_options,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendMessageDraftParams struct {ChatID int64 `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DraftID int64 `json:"draft_id"`; Text string `json:"text,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`; CanStop bool `json:"can_stop,omitempty"`; KeepOnStop bool `json:"keep_on_stop,omitempty"`}
+layout SendMessageParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Text string `json:"text"`; ParseMode string `json:"parse_mode,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`; LinkPreviewOptions LinkPreviewOptions `json:"link_preview_options,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
 layout SendPaidMediaParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; StarCount int64 `json:"star_count"`; Media []InputPaidMedia `json:"media"`; Payload string `json:"payload,omitempty"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendPhotoParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Photo any `json:"photo"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendPhotoParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Photo any `json:"photo"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
 layout SendPollParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; Question string `json:"question"`; QuestionParseMode string `json:"question_parse_mode,omitempty"`; QuestionEntities []MessageEntity `json:"question_entities,omitempty"`; Options []InputPollOption `json:"options"`; IsAnonymous bool `json:"is_anonymous,omitempty"`; Type string `json:"type,omitempty"`; AllowsMultipleAnswers bool `json:"allows_multiple_answers,omitempty"`; AllowsRevoting bool `json:"allows_revoting,omitempty"`; ShuffleOptions bool `json:"shuffle_options,omitempty"`; AllowAddingOptions bool `json:"allow_adding_options,omitempty"`; HideResultsUntilCloses bool `json:"hide_results_until_closes,omitempty"`; MembersOnly bool `json:"members_only,omitempty"`; CountryCodes []string `json:"country_codes,omitempty"`; CorrectOptionIds []int64 `json:"correct_option_ids,omitempty"`; Explanation string `json:"explanation,omitempty"`; ExplanationParseMode string `json:"explanation_parse_mode,omitempty"`; ExplanationEntities []MessageEntity `json:"explanation_entities,omitempty"`; ExplanationMedia InputPollMedia `json:"explanation_media,omitempty"`; OpenPeriod int64 `json:"open_period,omitempty"`; CloseDate int64 `json:"close_date,omitempty"`; IsClosed bool `json:"is_closed,omitempty"`; Description string `json:"description,omitempty"`; DescriptionParseMode string `json:"description_parse_mode,omitempty"`; DescriptionEntities []MessageEntity `json:"description_entities,omitempty"`; Media InputPollMedia `json:"media,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendRichMessageDraftParams struct {ChatID int64 `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DraftID int64 `json:"draft_id"`; RichMessage InputRichMessage `json:"rich_message"`}
-layout SendRichMessageParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; RichMessage InputRichMessage `json:"rich_message"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendStickerParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Sticker any `json:"sticker"`; Emoji string `json:"emoji,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendVenueParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Latitude float64 `json:"latitude"`; Longitude float64 `json:"longitude"`; Title string `json:"title"`; Address string `json:"address"`; FoursquareID string `json:"foursquare_id,omitempty"`; FoursquareType string `json:"foursquare_type,omitempty"`; GooglePlaceID string `json:"google_place_id,omitempty"`; GooglePlaceType string `json:"google_place_type,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendVideoNoteParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; VideoNote any `json:"video_note"`; Duration int64 `json:"duration,omitempty"`; Length int64 `json:"length,omitempty"`; Thumbnail any `json:"thumbnail,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendVideoParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Video any `json:"video"`; Duration int64 `json:"duration,omitempty"`; Width int64 `json:"width,omitempty"`; Height int64 `json:"height,omitempty"`; Thumbnail any `json:"thumbnail,omitempty"`; Cover any `json:"cover,omitempty"`; StartTimestamp int64 `json:"start_timestamp,omitempty"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; SupportsStreaming bool `json:"supports_streaming,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
-layout SendVoiceParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; ReceiverUserID int64 `json:"receiver_user_id,omitempty"`; CallbackQueryID string `json:"callback_query_id,omitempty"`; Voice any `json:"voice"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; Duration int64 `json:"duration,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendRichMessageDraftParams struct {ChatID int64 `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DraftID int64 `json:"draft_id"`; RichMessage InputRichMessage `json:"rich_message"`; CanStop bool `json:"can_stop,omitempty"`; KeepOnStop bool `json:"keep_on_stop,omitempty"`}
+layout SendRichMessageParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; RichMessage InputRichMessage `json:"rich_message"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendStickerParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Sticker any `json:"sticker"`; Emoji string `json:"emoji,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendVenueParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Latitude float64 `json:"latitude"`; Longitude float64 `json:"longitude"`; Title string `json:"title"`; Address string `json:"address"`; FoursquareID string `json:"foursquare_id,omitempty"`; FoursquareType string `json:"foursquare_type,omitempty"`; GooglePlaceID string `json:"google_place_id,omitempty"`; GooglePlaceType string `json:"google_place_type,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendVideoNoteParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; VideoNote any `json:"video_note"`; Duration int64 `json:"duration,omitempty"`; Length int64 `json:"length,omitempty"`; Thumbnail any `json:"thumbnail,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendVideoParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Video any `json:"video"`; Duration int64 `json:"duration,omitempty"`; Width int64 `json:"width,omitempty"`; Height int64 `json:"height,omitempty"`; Thumbnail any `json:"thumbnail,omitempty"`; Cover any `json:"cover,omitempty"`; StartTimestamp int64 `json:"start_timestamp,omitempty"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; ShowCaptionAboveMedia bool `json:"show_caption_above_media,omitempty"`; HasSpoiler bool `json:"has_spoiler,omitempty"`; SupportsStreaming bool `json:"supports_streaming,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
+layout SendVoiceParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id,omitempty"`; DirectMessagesTopicID int64 `json:"direct_messages_topic_id,omitempty"`; EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`; Voice any `json:"voice"`; Caption string `json:"caption,omitempty"`; ParseMode string `json:"parse_mode,omitempty"`; CaptionEntities []MessageEntity `json:"caption_entities,omitempty"`; Duration int64 `json:"duration,omitempty"`; DisableNotification bool `json:"disable_notification,omitempty"`; ProtectContent bool `json:"protect_content,omitempty"`; AllowPaidBroadcast bool `json:"allow_paid_broadcast,omitempty"`; MessageEffectID string `json:"message_effect_id,omitempty"`; SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`; ReplyParameters ReplyParameters `json:"reply_parameters,omitempty"`; ReplyMarkup any `json:"reply_markup,omitempty"`}
 layout SentGuestMessage struct {InlineMessageID string `json:"inline_message_id"`}
 layout SentWebAppMessage struct {InlineMessageID string `json:"inline_message_id,omitempty"`}
 layout SetBusinessAccountBioParams struct {BusinessConnectionID string `json:"business_connection_id"`; Bio string `json:"bio,omitempty"`}
@@ -3392,14 +3450,14 @@ layout UniqueGift struct {GiftID string `json:"gift_id"`; BaseName string `json:
 layout UniqueGiftBackdrop struct {Name string `json:"name"`; Colors *UniqueGiftBackdropColors `json:"colors"`; RarityPerMille int64 `json:"rarity_per_mille"`}
 layout UniqueGiftBackdropColors struct {CenterColor int64 `json:"center_color"`; EdgeColor int64 `json:"edge_color"`; SymbolColor int64 `json:"symbol_color"`; TextColor int64 `json:"text_color"`}
 layout UniqueGiftColors struct {ModelCustomEmojiID string `json:"model_custom_emoji_id"`; SymbolCustomEmojiID string `json:"symbol_custom_emoji_id"`; LightThemeMainColor int64 `json:"light_theme_main_color"`; LightThemeOtherColors []int64 `json:"light_theme_other_colors"`; DarkThemeMainColor int64 `json:"dark_theme_main_color"`; DarkThemeOtherColors []int64 `json:"dark_theme_other_colors"`}
-layout UniqueGiftInfo struct {Gift *UniqueGift `json:"gift"`; Origin string `json:"origin"`; LastResaleCurrency string `json:"last_resale_currency,omitempty"`; LastResaleAmount int64 `json:"last_resale_amount,omitempty"`; OwnedGiftID string `json:"owned_gift_id,omitempty"`; TransferStarCount int64 `json:"transfer_star_count,omitempty"`; NextTransferDate int64 `json:"next_transfer_date,omitempty"`}
+layout UniqueGiftInfo struct {Gift *UniqueGift `json:"gift"`; Origin string `json:"origin"`; Text string `json:"text,omitempty"`; Entities []MessageEntity `json:"entities,omitempty"`; IsPrivate bool `json:"is_private,omitempty"`; LastResaleCurrency string `json:"last_resale_currency,omitempty"`; LastResaleAmount int64 `json:"last_resale_amount,omitempty"`; OwnedGiftID string `json:"owned_gift_id,omitempty"`; TransferStarCount int64 `json:"transfer_star_count,omitempty"`; NextTransferDate int64 `json:"next_transfer_date,omitempty"`}
 layout UniqueGiftModel struct {Name string `json:"name"`; Sticker *Sticker `json:"sticker"`; RarityPerMille int64 `json:"rarity_per_mille"`; Rarity string `json:"rarity,omitempty"`}
 layout UniqueGiftSymbol struct {Name string `json:"name"`; Sticker *Sticker `json:"sticker"`; RarityPerMille int64 `json:"rarity_per_mille"`}
 layout UnpinAllChatMessagesParams struct {ChatID any `json:"chat_id"`}
 layout UnpinAllForumTopicMessagesParams struct {ChatID any `json:"chat_id"`; MessageThreadID int64 `json:"message_thread_id"`}
 layout UnpinAllGeneralForumTopicMessagesParams struct {ChatID any `json:"chat_id"`}
 layout UnpinChatMessageParams struct {BusinessConnectionID string `json:"business_connection_id,omitempty"`; ChatID any `json:"chat_id"`; MessageID int64 `json:"message_id,omitempty"`}
-layout Update struct {UpdateID int64 `json:"update_id"`; Message *Message `json:"message,omitempty"`; EditedMessage *Message `json:"edited_message,omitempty"`; ChannelPost *Message `json:"channel_post,omitempty"`; EditedChannelPost *Message `json:"edited_channel_post,omitempty"`; BusinessConnection *BusinessConnection `json:"business_connection,omitempty"`; BusinessMessage *Message `json:"business_message,omitempty"`; EditedBusinessMessage *Message `json:"edited_business_message,omitempty"`; DeletedBusinessMessages *BusinessMessagesDeleted `json:"deleted_business_messages,omitempty"`; GuestMessage *Message `json:"guest_message,omitempty"`; MessageReaction *MessageReactionUpdated `json:"message_reaction,omitempty"`; MessageReactionCount *MessageReactionCountUpdated `json:"message_reaction_count,omitempty"`; InlineQuery *InlineQuery `json:"inline_query,omitempty"`; ChosenInlineResult *ChosenInlineResult `json:"chosen_inline_result,omitempty"`; CallbackQuery *CallbackQuery `json:"callback_query,omitempty"`; ShippingQuery *ShippingQuery `json:"shipping_query,omitempty"`; PreCheckoutQuery *PreCheckoutQuery `json:"pre_checkout_query,omitempty"`; PurchasedPaidMedia *PaidMediaPurchased `json:"purchased_paid_media,omitempty"`; Poll *Poll `json:"poll,omitempty"`; PollAnswer *PollAnswer `json:"poll_answer,omitempty"`; MyChatMember *ChatMemberUpdated `json:"my_chat_member,omitempty"`; ChatMember *ChatMemberUpdated `json:"chat_member,omitempty"`; ChatJoinRequest *ChatJoinRequest `json:"chat_join_request,omitempty"`; ChatBoost *ChatBoostUpdated `json:"chat_boost,omitempty"`; RemovedChatBoost *ChatBoostRemoved `json:"removed_chat_boost,omitempty"`; ManagedBot *ManagedBotUpdated `json:"managed_bot,omitempty"`; Subscription *BotSubscriptionUpdated `json:"subscription,omitempty"`}
+layout Update struct {UpdateID int64 `json:"update_id"`; Message *Message `json:"message,omitempty"`; EditedMessage *Message `json:"edited_message,omitempty"`; ChannelPost *Message `json:"channel_post,omitempty"`; EditedChannelPost *Message `json:"edited_channel_post,omitempty"`; BusinessConnection *BusinessConnection `json:"business_connection,omitempty"`; BusinessMessage *Message `json:"business_message,omitempty"`; EditedBusinessMessage *Message `json:"edited_business_message,omitempty"`; DeletedBusinessMessages *BusinessMessagesDeleted `json:"deleted_business_messages,omitempty"`; GuestMessage *Message `json:"guest_message,omitempty"`; MessageReaction *MessageReactionUpdated `json:"message_reaction,omitempty"`; MessageReactionCount *MessageReactionCountUpdated `json:"message_reaction_count,omitempty"`; InlineQuery *InlineQuery `json:"inline_query,omitempty"`; ChosenInlineResult *ChosenInlineResult `json:"chosen_inline_result,omitempty"`; CallbackQuery *CallbackQuery `json:"callback_query,omitempty"`; ShippingQuery *ShippingQuery `json:"shipping_query,omitempty"`; PreCheckoutQuery *PreCheckoutQuery `json:"pre_checkout_query,omitempty"`; PurchasedPaidMedia *PaidMediaPurchased `json:"purchased_paid_media,omitempty"`; Poll *Poll `json:"poll,omitempty"`; PollAnswer *PollAnswer `json:"poll_answer,omitempty"`; MyChatMember *ChatMemberUpdated `json:"my_chat_member,omitempty"`; ChatMember *ChatMemberUpdated `json:"chat_member,omitempty"`; ChatJoinRequest *ChatJoinRequest `json:"chat_join_request,omitempty"`; ChatBoost *ChatBoostUpdated `json:"chat_boost,omitempty"`; RemovedChatBoost *ChatBoostRemoved `json:"removed_chat_boost,omitempty"`; ManagedBot *ManagedBotUpdated `json:"managed_bot,omitempty"`; Subscription *BotSubscriptionUpdated `json:"subscription,omitempty"`; StoppedMessageGeneration *MessageGenerationStopped `json:"stopped_message_generation,omitempty"`}
 layout UpdateDispatchError struct {UpdateID int64; UpdateType UpdateType; Target string; SubscriberID uint64}
 layout UpdatePoller struct {_ *Bot; _ GetUpdatesParams; _ int; _ int; _ time.Duration; _ bool; _ chan Update; _ chan error; _ chan struct{}; _ chan struct{}; _ sync.RWMutex; _ []*subscriber; _ uint64; _ bool; _ bool; _ sync.Once; _ context.CancelFunc; _ sync.WaitGroup}
 layout UpdateSubscription struct {_ *UpdatePoller; _ *subscriber; _ sync.Once}
@@ -3525,6 +3583,7 @@ method (*Bot) GiftPremiumSubscription(context.Context, *GiftPremiumSubscriptionP
 method (*Bot) HideGeneralForumTopic(context.Context, *HideGeneralForumTopicParams) (bool, error)
 method (*Bot) LeaveChat(context.Context, *LeaveChatParams) (bool, error)
 method (*Bot) LogOut(context.Context, *LogOutParams) (bool, error)
+method (*Bot) Me(context.Context) (User, error)
 method (*Bot) PinChatMessage(context.Context, *PinChatMessageParams) (bool, error)
 method (*Bot) PostStory(context.Context, *PostStoryParams) (Story, error)
 method (*Bot) PromoteChatMember(context.Context, *PromoteChatMemberParams) (bool, error)
@@ -3647,6 +3706,7 @@ method (*InputPollOption) UnmarshalJSON([]byte) error
 method (*InputRichBlockBlockQuotation) UnmarshalJSON([]byte) error
 method (*InputRichBlockCollage) UnmarshalJSON([]byte) error
 method (*InputRichBlockDetails) UnmarshalJSON([]byte) error
+method (*InputRichBlockExpandableBlockQuotation) UnmarshalJSON([]byte) error
 method (*InputRichBlockFooter) UnmarshalJSON([]byte) error
 method (*InputRichBlockListItem) UnmarshalJSON([]byte) error
 method (*InputRichBlockParagraph) UnmarshalJSON([]byte) error
@@ -3669,6 +3729,7 @@ method (*RichBlockBlockQuotation) UnmarshalJSON([]byte) error
 method (*RichBlockCaption) UnmarshalJSON([]byte) error
 method (*RichBlockCollage) UnmarshalJSON([]byte) error
 method (*RichBlockDetails) UnmarshalJSON([]byte) error
+method (*RichBlockExpandableBlockQuotation) UnmarshalJSON([]byte) error
 method (*RichBlockFooter) UnmarshalJSON([]byte) error
 method (*RichBlockListItem) UnmarshalJSON([]byte) error
 method (*RichBlockParagraph) UnmarshalJSON([]byte) error
@@ -3680,6 +3741,7 @@ method (*RichBlockTable) UnmarshalJSON([]byte) error
 method (*RichBlockTableCell) UnmarshalJSON([]byte) error
 method (*RichBlockThinking) UnmarshalJSON([]byte) error
 method (*RichMessage) UnmarshalJSON([]byte) error
+method (*RichMessageButton) UnmarshalJSON([]byte) error
 method (*RichTextAnchorLink) UnmarshalJSON([]byte) error
 method (*RichTextBankCardNumber) UnmarshalJSON([]byte) error
 method (*RichTextBold) UnmarshalJSON([]byte) error
@@ -3820,6 +3882,7 @@ type CloseGeneralForumTopicParams struct
 type CloseParams struct
 type Community struct
 type CommunityChatAdded struct
+type CommunityChatJoined struct
 type CommunityChatRemoved struct
 type Contact struct
 type ConvertGiftToStarsParams struct
@@ -3850,6 +3913,7 @@ type DeleteWebhookParams struct
 type Dice struct
 type DirectMessagePriceChanged struct
 type DirectMessagesTopic struct
+type DisabledButton struct
 type Document struct
 type EditChatInviteLinkParams struct
 type EditChatSubscriptionInviteLinkParams struct
@@ -3869,6 +3933,7 @@ type EditStoryParams struct
 type EditUserStarSubscriptionParams struct
 type EncryptedCredentials struct
 type EncryptedPassportElement struct
+type EphemeralMessageParameters struct
 type ExponentialRetryPolicy struct
 type ExportChatInviteLinkParams struct
 type ExternalReplyInfo struct
@@ -3987,9 +4052,12 @@ type InputRichBlockAnchor struct
 type InputRichBlockAnimation struct
 type InputRichBlockAudio struct
 type InputRichBlockBlockQuotation struct
+type InputRichBlockButtons struct
 type InputRichBlockCollage struct
 type InputRichBlockDetails struct
 type InputRichBlockDivider struct
+type InputRichBlockDocument struct
+type InputRichBlockExpandableBlockQuotation struct
 type InputRichBlockFooter struct
 type InputRichBlockList struct
 type InputRichBlockListItem struct
@@ -4040,6 +4108,7 @@ type MenuButtonWebApp struct
 type Message struct
 type MessageAutoDeleteTimerChanged struct
 type MessageEntity struct
+type MessageGenerationStopped struct
 type MessageId struct
 type MessageOrBool struct
 type MessageOrigin interface {isMessageOrigin()}
@@ -4125,10 +4194,13 @@ type RichBlockAnchor struct
 type RichBlockAnimation struct
 type RichBlockAudio struct
 type RichBlockBlockQuotation struct
+type RichBlockButtons struct
 type RichBlockCaption struct
 type RichBlockCollage struct
 type RichBlockDetails struct
 type RichBlockDivider struct
+type RichBlockDocument struct
+type RichBlockExpandableBlockQuotation struct
 type RichBlockFooter struct
 type RichBlockList struct
 type RichBlockListItem struct
@@ -4146,6 +4218,7 @@ type RichBlockThinking struct
 type RichBlockVideo struct
 type RichBlockVoiceNote struct
 type RichMessage struct
+type RichMessageButton struct
 type RichText interface {isRichText()}
 type RichTextAnchor struct
 type RichTextAnchorLink struct
@@ -4153,6 +4226,7 @@ type RichTextArray []RichText
 type RichTextBankCardNumber struct
 type RichTextBold struct
 type RichTextBotCommand struct
+type RichTextButton struct
 type RichTextCashtag struct
 type RichTextCode struct
 type RichTextCustomEmoji struct
@@ -4321,7 +4395,7 @@ type WebAppData struct
 type WebAppInfo struct
 type WebhookInfo struct
 type WriteAccessAllowed struct
-var AllUpdateTypes = []UpdateType{\n\tUpdateTypeMessage,\n\tUpdateTypeEditedMessage,\n\tUpdateTypeChannelPost,\n\tUpdateTypeEditedChannelPost,\n\tUpdateTypeBusinessConnection,\n\tUpdateTypeBusinessMessage,\n\tUpdateTypeEditedBusinessMessage,\n\tUpdateTypeDeletedBusinessMessages,\n\tUpdateTypeGuestMessage,\n\tUpdateTypeMessageReaction,\n\tUpdateTypeMessageReactionCount,\n\tUpdateTypeInlineQuery,\n\tUpdateTypeChosenInlineResult,\n\tUpdateTypeCallbackQuery,\n\tUpdateTypeShippingQuery,\n\tUpdateTypePreCheckoutQuery,\n\tUpdateTypePurchasedPaidMedia,\n\tUpdateTypePoll,\n\tUpdateTypePollAnswer,\n\tUpdateTypeMyChatMember,\n\tUpdateTypeChatMember,\n\tUpdateTypeChatJoinRequest,\n\tUpdateTypeChatBoost,\n\tUpdateTypeRemovedChatBoost,\n\tUpdateTypeManagedBot,\n\tUpdateTypeSubscription,\n}
+var AllUpdateTypes = []UpdateType{\n\tUpdateTypeMessage,\n\tUpdateTypeEditedMessage,\n\tUpdateTypeChannelPost,\n\tUpdateTypeEditedChannelPost,\n\tUpdateTypeBusinessConnection,\n\tUpdateTypeBusinessMessage,\n\tUpdateTypeEditedBusinessMessage,\n\tUpdateTypeDeletedBusinessMessages,\n\tUpdateTypeGuestMessage,\n\tUpdateTypeMessageReaction,\n\tUpdateTypeMessageReactionCount,\n\tUpdateTypeInlineQuery,\n\tUpdateTypeChosenInlineResult,\n\tUpdateTypeCallbackQuery,\n\tUpdateTypeShippingQuery,\n\tUpdateTypePreCheckoutQuery,\n\tUpdateTypePurchasedPaidMedia,\n\tUpdateTypePoll,\n\tUpdateTypePollAnswer,\n\tUpdateTypeMyChatMember,\n\tUpdateTypeChatMember,\n\tUpdateTypeChatJoinRequest,\n\tUpdateTypeChatBoost,\n\tUpdateTypeRemovedChatBoost,\n\tUpdateTypeManagedBot,\n\tUpdateTypeSubscription,\n\tUpdateTypeStoppedMessageGeneration,\n}
 
 pkg github.com/cloudapp3/tgbot/ext
 const AckAfterEnqueue WebhookAckMode = iota [iota=1]
@@ -4351,6 +4425,7 @@ const UpdateTypePreCheckoutQuery = github.com/cloudapp3/tgbot.UpdateTypePreCheck
 const UpdateTypePurchasedPaidMedia = github.com/cloudapp3/tgbot.UpdateTypePurchasedPaidMedia
 const UpdateTypeRemovedChatBoost = github.com/cloudapp3/tgbot.UpdateTypeRemovedChatBoost
 const UpdateTypeShippingQuery = github.com/cloudapp3/tgbot.UpdateTypeShippingQuery
+const UpdateTypeStoppedMessageGeneration = github.com/cloudapp3/tgbot.UpdateTypeStoppedMessageGeneration
 const UpdateTypeSubscription = github.com/cloudapp3/tgbot.UpdateTypeSubscription
 const UpdateTypeUnknown = github.com/cloudapp3/tgbot.UpdateTypeUnknown
 field Context.Bot *github.com/cloudapp3/tgbot.Bot

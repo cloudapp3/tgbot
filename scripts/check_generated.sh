@@ -2,7 +2,9 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-snapshot=${1:-"$repo_root/cmd/apigen/testdata/telegram_bot_api_10.2.html.gz"}
+manifest="$repo_root/api/telegram-bot-api.json"
+pinned_snapshot=$(PYTHONDONTWRITEBYTECODE=1 python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["snapshot"]["path"])' "$manifest")
+snapshot=${1:-"$repo_root/$pinned_snapshot"}
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT
 

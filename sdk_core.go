@@ -38,6 +38,9 @@ type Bot struct {
 	customHTTPClient bool
 	debug            bool
 	request          requestConfig
+
+	meMu sync.RWMutex
+	me   *User
 }
 
 // APIResponse is the Telegram Bot API response envelope.
@@ -145,6 +148,40 @@ func NewBot(token string, opts ...BotOption) (*Bot, error) {
 	}
 	bot.configureRequestLogger()
 	return bot, nil
+}
+
+// Me returns the authenticated bot's Telegram user, fetching it with getMe on
+// first use and caching the result for subsequent calls. Concurrent callers
+// share a single fetch. A failed fetch is not cached and can be retried; a
+// payload without a user ID is treated as a failure. The cache lives for the
+// process lifetime, so username changes require creating a new Bot or
+// restarting the process.
+func (bot *Bot) Me(ctx context.Context) (User, error) {
+	if bot == nil {
+		return User{}, fmt.Errorf("telegram bot client is nil")
+	}
+
+	bot.meMu.RLock()
+	cached := bot.me
+	bot.meMu.RUnlock()
+	if cached != nil {
+		return *cached, nil
+	}
+
+	bot.meMu.Lock()
+	defer bot.meMu.Unlock()
+	if bot.me != nil {
+		return *bot.me, nil
+	}
+	user, err := bot.GetMe(ctx, &GetMeParams{})
+	if err != nil {
+		return User{}, err
+	}
+	if user.ID == 0 {
+		return User{}, fmt.Errorf("getMe returned an invalid user")
+	}
+	bot.me = &user
+	return user, nil
 }
 
 // Do sends a raw Telegram method call and returns the raw result payload.

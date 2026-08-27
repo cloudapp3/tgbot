@@ -1,5 +1,5 @@
 // Telegram Bot API method wrappers aligned with the official docs.
-// Source: https://core.telegram.org/bots/api (Bot API 10.2, July 14, 2026)
+// Source: https://core.telegram.org/bots/api (Bot API 10.3, August 24, 2026)
 
 package tgbot
 
@@ -731,13 +731,14 @@ func (bot *Bot) EditChatSubscriptionInviteLink(ctx context.Context, params *Edit
 
 // EditEphemeralMessageCaptionParams contains params for Telegram method "editEphemeralMessageCaption".
 type EditEphemeralMessageCaptionParams struct {
-	ChatID             any                  `json:"chat_id"`
-	ReceiverUserID     int64                `json:"receiver_user_id"`
-	EphemeralMessageID int64                `json:"ephemeral_message_id"`
-	Caption            string               `json:"caption,omitempty"`
-	ParseMode          string               `json:"parse_mode,omitempty"`
-	CaptionEntities    []MessageEntity      `json:"caption_entities,omitempty"`
-	ReplyMarkup        InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+	ChatID                any                  `json:"chat_id"`
+	ReceiverUserID        int64                `json:"receiver_user_id"`
+	EphemeralMessageID    int64                `json:"ephemeral_message_id"`
+	Caption               string               `json:"caption,omitempty"`
+	ParseMode             string               `json:"parse_mode,omitempty"`
+	CaptionEntities       []MessageEntity      `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia bool                 `json:"show_caption_above_media,omitempty"`
+	ReplyMarkup           InlineKeyboardMarkup `json:"reply_markup,omitempty"`
 }
 
 // EditEphemeralMessageCaption calls Telegram method "editEphemeralMessageCaption".
@@ -792,9 +793,10 @@ type EditEphemeralMessageTextParams struct {
 	ChatID             any                  `json:"chat_id"`
 	ReceiverUserID     int64                `json:"receiver_user_id"`
 	EphemeralMessageID int64                `json:"ephemeral_message_id"`
-	Text               string               `json:"text"`
+	Text               string               `json:"text,omitempty"`
 	ParseMode          string               `json:"parse_mode,omitempty"`
 	Entities           []MessageEntity      `json:"entities,omitempty"`
+	RichMessage        InputRichMessage     `json:"rich_message,omitempty"`
 	LinkPreviewOptions LinkPreviewOptions   `json:"link_preview_options,omitempty"`
 	ReplyMarkup        InlineKeyboardMarkup `json:"reply_markup,omitempty"`
 }
@@ -1716,6 +1718,7 @@ type PromoteChatMemberParams struct {
 	CanManageTopics         bool  `json:"can_manage_topics,omitempty"`
 	CanManageDirectMessages bool  `json:"can_manage_direct_messages,omitempty"`
 	CanManageTags           bool  `json:"can_manage_tags,omitempty"`
+	CanSendWelcomeMessages  bool  `json:"can_send_welcome_messages,omitempty"`
 }
 
 // PromoteChatMember calls Telegram method "promoteChatMember".
@@ -1978,29 +1981,28 @@ func (bot *Bot) SavePreparedKeyboardButton(ctx context.Context, params *SavePrep
 
 // SendAnimationParams contains params for Telegram method "sendAnimation".
 type SendAnimationParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Animation               any                     `json:"animation"`
-	Duration                int64                   `json:"duration,omitempty"`
-	Width                   int64                   `json:"width,omitempty"`
-	Height                  int64                   `json:"height,omitempty"`
-	Thumbnail               any                     `json:"thumbnail,omitempty"`
-	Caption                 string                  `json:"caption,omitempty"`
-	ParseMode               string                  `json:"parse_mode,omitempty"`
-	CaptionEntities         []MessageEntity         `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia   bool                    `json:"show_caption_above_media,omitempty"`
-	HasSpoiler              bool                    `json:"has_spoiler,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Animation                  any                        `json:"animation"`
+	Duration                   int64                      `json:"duration,omitempty"`
+	Width                      int64                      `json:"width,omitempty"`
+	Height                     int64                      `json:"height,omitempty"`
+	Thumbnail                  any                        `json:"thumbnail,omitempty"`
+	Caption                    string                     `json:"caption,omitempty"`
+	ParseMode                  string                     `json:"parse_mode,omitempty"`
+	CaptionEntities            []MessageEntity            `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia      bool                       `json:"show_caption_above_media,omitempty"`
+	HasSpoiler                 bool                       `json:"has_spoiler,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendAnimation calls Telegram method "sendAnimation".
@@ -2015,27 +2017,26 @@ func (bot *Bot) SendAnimation(ctx context.Context, params *SendAnimationParams) 
 
 // SendAudioParams contains params for Telegram method "sendAudio".
 type SendAudioParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Audio                   any                     `json:"audio"`
-	Caption                 string                  `json:"caption,omitempty"`
-	ParseMode               string                  `json:"parse_mode,omitempty"`
-	CaptionEntities         []MessageEntity         `json:"caption_entities,omitempty"`
-	Duration                int64                   `json:"duration,omitempty"`
-	Performer               string                  `json:"performer,omitempty"`
-	Title                   string                  `json:"title,omitempty"`
-	Thumbnail               any                     `json:"thumbnail,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Audio                      any                        `json:"audio"`
+	Caption                    string                     `json:"caption,omitempty"`
+	ParseMode                  string                     `json:"parse_mode,omitempty"`
+	CaptionEntities            []MessageEntity            `json:"caption_entities,omitempty"`
+	Duration                   int64                      `json:"duration,omitempty"`
+	Performer                  string                     `json:"performer,omitempty"`
+	Title                      string                     `json:"title,omitempty"`
+	Thumbnail                  any                        `json:"thumbnail,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendAudio calls Telegram method "sendAudio".
@@ -2106,23 +2107,22 @@ func (bot *Bot) SendChecklist(ctx context.Context, params *SendChecklistParams) 
 
 // SendContactParams contains params for Telegram method "sendContact".
 type SendContactParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	PhoneNumber             string                  `json:"phone_number"`
-	FirstName               string                  `json:"first_name"`
-	LastName                string                  `json:"last_name,omitempty"`
-	Vcard                   string                  `json:"vcard,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	PhoneNumber                string                     `json:"phone_number"`
+	FirstName                  string                     `json:"first_name"`
+	LastName                   string                     `json:"last_name,omitempty"`
+	Vcard                      string                     `json:"vcard,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendContact calls Telegram method "sendContact".
@@ -2163,25 +2163,24 @@ func (bot *Bot) SendDice(ctx context.Context, params *SendDiceParams) (Message, 
 
 // SendDocumentParams contains params for Telegram method "sendDocument".
 type SendDocumentParams struct {
-	BusinessConnectionID        string                  `json:"business_connection_id,omitempty"`
-	ChatID                      any                     `json:"chat_id"`
-	MessageThreadID             int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID       int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID              int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID             string                  `json:"callback_query_id,omitempty"`
-	Document                    any                     `json:"document"`
-	Thumbnail                   any                     `json:"thumbnail,omitempty"`
-	Caption                     string                  `json:"caption,omitempty"`
-	ParseMode                   string                  `json:"parse_mode,omitempty"`
-	CaptionEntities             []MessageEntity         `json:"caption_entities,omitempty"`
-	DisableContentTypeDetection bool                    `json:"disable_content_type_detection,omitempty"`
-	DisableNotification         bool                    `json:"disable_notification,omitempty"`
-	ProtectContent              bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast          bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID             string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters     SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters             ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup                 any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID        string                     `json:"business_connection_id,omitempty"`
+	ChatID                      any                        `json:"chat_id"`
+	MessageThreadID             int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID       int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters  EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Document                    any                        `json:"document"`
+	Thumbnail                   any                        `json:"thumbnail,omitempty"`
+	Caption                     string                     `json:"caption,omitempty"`
+	ParseMode                   string                     `json:"parse_mode,omitempty"`
+	CaptionEntities             []MessageEntity            `json:"caption_entities,omitempty"`
+	DisableContentTypeDetection bool                       `json:"disable_content_type_detection,omitempty"`
+	DisableNotification         bool                       `json:"disable_notification,omitempty"`
+	ProtectContent              bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast          bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID             string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters     SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters             ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                 any                        `json:"reply_markup,omitempty"`
 }
 
 // SendDocument calls Telegram method "sendDocument".
@@ -2286,26 +2285,25 @@ func (bot *Bot) SendInvoice(ctx context.Context, params *SendInvoiceParams) (Mes
 
 // SendLivePhotoParams contains params for Telegram method "sendLivePhoto".
 type SendLivePhotoParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	LivePhoto               any                     `json:"live_photo"`
-	Photo                   any                     `json:"photo"`
-	Caption                 string                  `json:"caption,omitempty"`
-	ParseMode               string                  `json:"parse_mode,omitempty"`
-	CaptionEntities         []MessageEntity         `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia   bool                    `json:"show_caption_above_media,omitempty"`
-	HasSpoiler              bool                    `json:"has_spoiler,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	LivePhoto                  any                        `json:"live_photo"`
+	Photo                      any                        `json:"photo"`
+	Caption                    string                     `json:"caption,omitempty"`
+	ParseMode                  string                     `json:"parse_mode,omitempty"`
+	CaptionEntities            []MessageEntity            `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia      bool                       `json:"show_caption_above_media,omitempty"`
+	HasSpoiler                 bool                       `json:"has_spoiler,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendLivePhoto calls Telegram method "sendLivePhoto".
@@ -2320,25 +2318,24 @@ func (bot *Bot) SendLivePhoto(ctx context.Context, params *SendLivePhotoParams) 
 
 // SendLocationParams contains params for Telegram method "sendLocation".
 type SendLocationParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Latitude                float64                 `json:"latitude"`
-	Longitude               float64                 `json:"longitude"`
-	HorizontalAccuracy      float64                 `json:"horizontal_accuracy,omitempty"`
-	LivePeriod              int64                   `json:"live_period,omitempty"`
-	Heading                 int64                   `json:"heading,omitempty"`
-	ProximityAlertRadius    int64                   `json:"proximity_alert_radius,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Latitude                   float64                    `json:"latitude"`
+	Longitude                  float64                    `json:"longitude"`
+	HorizontalAccuracy         float64                    `json:"horizontal_accuracy,omitempty"`
+	LivePeriod                 int64                      `json:"live_period,omitempty"`
+	Heading                    int64                      `json:"heading,omitempty"`
+	ProximityAlertRadius       int64                      `json:"proximity_alert_radius,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendLocation calls Telegram method "sendLocation".
@@ -2377,23 +2374,22 @@ func (bot *Bot) SendMediaGroup(ctx context.Context, params *SendMediaGroupParams
 
 // SendMessageParams contains params for Telegram method "sendMessage".
 type SendMessageParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Text                    string                  `json:"text"`
-	ParseMode               string                  `json:"parse_mode,omitempty"`
-	Entities                []MessageEntity         `json:"entities,omitempty"`
-	LinkPreviewOptions      LinkPreviewOptions      `json:"link_preview_options,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Text                       string                     `json:"text"`
+	ParseMode                  string                     `json:"parse_mode,omitempty"`
+	Entities                   []MessageEntity            `json:"entities,omitempty"`
+	LinkPreviewOptions         LinkPreviewOptions         `json:"link_preview_options,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendMessage calls Telegram method "sendMessage".
@@ -2414,6 +2410,8 @@ type SendMessageDraftParams struct {
 	Text            string          `json:"text,omitempty"`
 	ParseMode       string          `json:"parse_mode,omitempty"`
 	Entities        []MessageEntity `json:"entities,omitempty"`
+	CanStop         bool            `json:"can_stop,omitempty"`
+	KeepOnStop      bool            `json:"keep_on_stop,omitempty"`
 }
 
 // SendMessageDraft calls Telegram method "sendMessageDraft".
@@ -2459,25 +2457,24 @@ func (bot *Bot) SendPaidMedia(ctx context.Context, params *SendPaidMediaParams) 
 
 // SendPhotoParams contains params for Telegram method "sendPhoto".
 type SendPhotoParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Photo                   any                     `json:"photo"`
-	Caption                 string                  `json:"caption,omitempty"`
-	ParseMode               string                  `json:"parse_mode,omitempty"`
-	CaptionEntities         []MessageEntity         `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia   bool                    `json:"show_caption_above_media,omitempty"`
-	HasSpoiler              bool                    `json:"has_spoiler,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Photo                      any                        `json:"photo"`
+	Caption                    string                     `json:"caption,omitempty"`
+	ParseMode                  string                     `json:"parse_mode,omitempty"`
+	CaptionEntities            []MessageEntity            `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia      bool                       `json:"show_caption_above_media,omitempty"`
+	HasSpoiler                 bool                       `json:"has_spoiler,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendPhoto calls Telegram method "sendPhoto".
@@ -2540,18 +2537,19 @@ func (bot *Bot) SendPoll(ctx context.Context, params *SendPollParams) (Message, 
 
 // SendRichMessageParams contains params for Telegram method "sendRichMessage".
 type SendRichMessageParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	RichMessage             InputRichMessage        `json:"rich_message"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	RichMessage                InputRichMessage           `json:"rich_message"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendRichMessage calls Telegram method "sendRichMessage".
@@ -2570,6 +2568,8 @@ type SendRichMessageDraftParams struct {
 	MessageThreadID int64            `json:"message_thread_id,omitempty"`
 	DraftID         int64            `json:"draft_id"`
 	RichMessage     InputRichMessage `json:"rich_message"`
+	CanStop         bool             `json:"can_stop,omitempty"`
+	KeepOnStop      bool             `json:"keep_on_stop,omitempty"`
 }
 
 // SendRichMessageDraft calls Telegram method "sendRichMessageDraft".
@@ -2584,21 +2584,20 @@ func (bot *Bot) SendRichMessageDraft(ctx context.Context, params *SendRichMessag
 
 // SendStickerParams contains params for Telegram method "sendSticker".
 type SendStickerParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Sticker                 any                     `json:"sticker"`
-	Emoji                   string                  `json:"emoji,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Sticker                    any                        `json:"sticker"`
+	Emoji                      string                     `json:"emoji,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendSticker calls Telegram method "sendSticker".
@@ -2613,27 +2612,26 @@ func (bot *Bot) SendSticker(ctx context.Context, params *SendStickerParams) (Mes
 
 // SendVenueParams contains params for Telegram method "sendVenue".
 type SendVenueParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Latitude                float64                 `json:"latitude"`
-	Longitude               float64                 `json:"longitude"`
-	Title                   string                  `json:"title"`
-	Address                 string                  `json:"address"`
-	FoursquareID            string                  `json:"foursquare_id,omitempty"`
-	FoursquareType          string                  `json:"foursquare_type,omitempty"`
-	GooglePlaceID           string                  `json:"google_place_id,omitempty"`
-	GooglePlaceType         string                  `json:"google_place_type,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Latitude                   float64                    `json:"latitude"`
+	Longitude                  float64                    `json:"longitude"`
+	Title                      string                     `json:"title"`
+	Address                    string                     `json:"address"`
+	FoursquareID               string                     `json:"foursquare_id,omitempty"`
+	FoursquareType             string                     `json:"foursquare_type,omitempty"`
+	GooglePlaceID              string                     `json:"google_place_id,omitempty"`
+	GooglePlaceType            string                     `json:"google_place_type,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendVenue calls Telegram method "sendVenue".
@@ -2648,32 +2646,31 @@ func (bot *Bot) SendVenue(ctx context.Context, params *SendVenueParams) (Message
 
 // SendVideoParams contains params for Telegram method "sendVideo".
 type SendVideoParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Video                   any                     `json:"video"`
-	Duration                int64                   `json:"duration,omitempty"`
-	Width                   int64                   `json:"width,omitempty"`
-	Height                  int64                   `json:"height,omitempty"`
-	Thumbnail               any                     `json:"thumbnail,omitempty"`
-	Cover                   any                     `json:"cover,omitempty"`
-	StartTimestamp          int64                   `json:"start_timestamp,omitempty"`
-	Caption                 string                  `json:"caption,omitempty"`
-	ParseMode               string                  `json:"parse_mode,omitempty"`
-	CaptionEntities         []MessageEntity         `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia   bool                    `json:"show_caption_above_media,omitempty"`
-	HasSpoiler              bool                    `json:"has_spoiler,omitempty"`
-	SupportsStreaming       bool                    `json:"supports_streaming,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Video                      any                        `json:"video"`
+	Duration                   int64                      `json:"duration,omitempty"`
+	Width                      int64                      `json:"width,omitempty"`
+	Height                     int64                      `json:"height,omitempty"`
+	Thumbnail                  any                        `json:"thumbnail,omitempty"`
+	Cover                      any                        `json:"cover,omitempty"`
+	StartTimestamp             int64                      `json:"start_timestamp,omitempty"`
+	Caption                    string                     `json:"caption,omitempty"`
+	ParseMode                  string                     `json:"parse_mode,omitempty"`
+	CaptionEntities            []MessageEntity            `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia      bool                       `json:"show_caption_above_media,omitempty"`
+	HasSpoiler                 bool                       `json:"has_spoiler,omitempty"`
+	SupportsStreaming          bool                       `json:"supports_streaming,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendVideo calls Telegram method "sendVideo".
@@ -2688,23 +2685,22 @@ func (bot *Bot) SendVideo(ctx context.Context, params *SendVideoParams) (Message
 
 // SendVideoNoteParams contains params for Telegram method "sendVideoNote".
 type SendVideoNoteParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	VideoNote               any                     `json:"video_note"`
-	Duration                int64                   `json:"duration,omitempty"`
-	Length                  int64                   `json:"length,omitempty"`
-	Thumbnail               any                     `json:"thumbnail,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	VideoNote                  any                        `json:"video_note"`
+	Duration                   int64                      `json:"duration,omitempty"`
+	Length                     int64                      `json:"length,omitempty"`
+	Thumbnail                  any                        `json:"thumbnail,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendVideoNote calls Telegram method "sendVideoNote".
@@ -2719,24 +2715,23 @@ func (bot *Bot) SendVideoNote(ctx context.Context, params *SendVideoNoteParams) 
 
 // SendVoiceParams contains params for Telegram method "sendVoice".
 type SendVoiceParams struct {
-	BusinessConnectionID    string                  `json:"business_connection_id,omitempty"`
-	ChatID                  any                     `json:"chat_id"`
-	MessageThreadID         int64                   `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int64                   `json:"direct_messages_topic_id,omitempty"`
-	ReceiverUserID          int64                   `json:"receiver_user_id,omitempty"`
-	CallbackQueryID         string                  `json:"callback_query_id,omitempty"`
-	Voice                   any                     `json:"voice"`
-	Caption                 string                  `json:"caption,omitempty"`
-	ParseMode               string                  `json:"parse_mode,omitempty"`
-	CaptionEntities         []MessageEntity         `json:"caption_entities,omitempty"`
-	Duration                int64                   `json:"duration,omitempty"`
-	DisableNotification     bool                    `json:"disable_notification,omitempty"`
-	ProtectContent          bool                    `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                    `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                  `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             any                     `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                     `json:"business_connection_id,omitempty"`
+	ChatID                     any                        `json:"chat_id"`
+	MessageThreadID            int64                      `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int64                      `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Voice                      any                        `json:"voice"`
+	Caption                    string                     `json:"caption,omitempty"`
+	ParseMode                  string                     `json:"parse_mode,omitempty"`
+	CaptionEntities            []MessageEntity            `json:"caption_entities,omitempty"`
+	Duration                   int64                      `json:"duration,omitempty"`
+	DisableNotification        bool                       `json:"disable_notification,omitempty"`
+	ProtectContent             bool                       `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                       `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                     `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                any                        `json:"reply_markup,omitempty"`
 }
 
 // SendVoice calls Telegram method "sendVoice".

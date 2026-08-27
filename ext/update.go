@@ -12,33 +12,34 @@ import (
 type UpdateType = tg.UpdateType
 
 const (
-	UpdateTypeUnknown                 = tg.UpdateTypeUnknown
-	UpdateTypeMessage                 = tg.UpdateTypeMessage
-	UpdateTypeEditedMessage           = tg.UpdateTypeEditedMessage
-	UpdateTypeChannelPost             = tg.UpdateTypeChannelPost
-	UpdateTypeEditedChannelPost       = tg.UpdateTypeEditedChannelPost
-	UpdateTypeBusinessConnection      = tg.UpdateTypeBusinessConnection
-	UpdateTypeBusinessMessage         = tg.UpdateTypeBusinessMessage
-	UpdateTypeEditedBusinessMessage   = tg.UpdateTypeEditedBusinessMessage
-	UpdateTypeDeletedBusinessMessages = tg.UpdateTypeDeletedBusinessMessages
-	UpdateTypeGuestMessage            = tg.UpdateTypeGuestMessage
-	UpdateTypeMessageReaction         = tg.UpdateTypeMessageReaction
-	UpdateTypeMessageReactionCount    = tg.UpdateTypeMessageReactionCount
-	UpdateTypeInlineQuery             = tg.UpdateTypeInlineQuery
-	UpdateTypeChosenInlineResult      = tg.UpdateTypeChosenInlineResult
-	UpdateTypeCallbackQuery           = tg.UpdateTypeCallbackQuery
-	UpdateTypeShippingQuery           = tg.UpdateTypeShippingQuery
-	UpdateTypePreCheckoutQuery        = tg.UpdateTypePreCheckoutQuery
-	UpdateTypePurchasedPaidMedia      = tg.UpdateTypePurchasedPaidMedia
-	UpdateTypePoll                    = tg.UpdateTypePoll
-	UpdateTypePollAnswer              = tg.UpdateTypePollAnswer
-	UpdateTypeMyChatMember            = tg.UpdateTypeMyChatMember
-	UpdateTypeChatMember              = tg.UpdateTypeChatMember
-	UpdateTypeChatJoinRequest         = tg.UpdateTypeChatJoinRequest
-	UpdateTypeChatBoost               = tg.UpdateTypeChatBoost
-	UpdateTypeRemovedChatBoost        = tg.UpdateTypeRemovedChatBoost
-	UpdateTypeManagedBot              = tg.UpdateTypeManagedBot
-	UpdateTypeSubscription            = tg.UpdateTypeSubscription
+	UpdateTypeUnknown                  = tg.UpdateTypeUnknown
+	UpdateTypeMessage                  = tg.UpdateTypeMessage
+	UpdateTypeEditedMessage            = tg.UpdateTypeEditedMessage
+	UpdateTypeChannelPost              = tg.UpdateTypeChannelPost
+	UpdateTypeEditedChannelPost        = tg.UpdateTypeEditedChannelPost
+	UpdateTypeBusinessConnection       = tg.UpdateTypeBusinessConnection
+	UpdateTypeBusinessMessage          = tg.UpdateTypeBusinessMessage
+	UpdateTypeEditedBusinessMessage    = tg.UpdateTypeEditedBusinessMessage
+	UpdateTypeDeletedBusinessMessages  = tg.UpdateTypeDeletedBusinessMessages
+	UpdateTypeGuestMessage             = tg.UpdateTypeGuestMessage
+	UpdateTypeMessageReaction          = tg.UpdateTypeMessageReaction
+	UpdateTypeMessageReactionCount     = tg.UpdateTypeMessageReactionCount
+	UpdateTypeInlineQuery              = tg.UpdateTypeInlineQuery
+	UpdateTypeChosenInlineResult       = tg.UpdateTypeChosenInlineResult
+	UpdateTypeCallbackQuery            = tg.UpdateTypeCallbackQuery
+	UpdateTypeShippingQuery            = tg.UpdateTypeShippingQuery
+	UpdateTypePreCheckoutQuery         = tg.UpdateTypePreCheckoutQuery
+	UpdateTypePurchasedPaidMedia       = tg.UpdateTypePurchasedPaidMedia
+	UpdateTypePoll                     = tg.UpdateTypePoll
+	UpdateTypePollAnswer               = tg.UpdateTypePollAnswer
+	UpdateTypeMyChatMember             = tg.UpdateTypeMyChatMember
+	UpdateTypeChatMember               = tg.UpdateTypeChatMember
+	UpdateTypeChatJoinRequest          = tg.UpdateTypeChatJoinRequest
+	UpdateTypeChatBoost                = tg.UpdateTypeChatBoost
+	UpdateTypeRemovedChatBoost         = tg.UpdateTypeRemovedChatBoost
+	UpdateTypeManagedBot               = tg.UpdateTypeManagedBot
+	UpdateTypeSubscription             = tg.UpdateTypeSubscription
+	UpdateTypeStoppedMessageGeneration = tg.UpdateTypeStoppedMessageGeneration
 )
 
 // AllUpdateTypes lists every update type supported by the root SDK.

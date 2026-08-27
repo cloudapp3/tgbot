@@ -1,5 +1,5 @@
 // Telegram Bot API union decoding helpers aligned with the official docs.
-// Source: https://core.telegram.org/bots/api (Bot API 10.2, July 14, 2026)
+// Source: https://core.telegram.org/bots/api (Bot API 10.3, August 24, 2026)
 
 package tgbot
 
@@ -642,6 +642,9 @@ func decodeInputRichBlock(raw json.RawMessage) (InputRichBlock, error) {
 	case "blockquote":
 		var value InputRichBlockBlockQuotation
 		return &value, json.Unmarshal(raw, &value)
+	case "expandable_blockquote":
+		var value InputRichBlockExpandableBlockQuotation
+		return &value, json.Unmarshal(raw, &value)
 	case "pullquote":
 		var value InputRichBlockPullQuotation
 		return &value, json.Unmarshal(raw, &value)
@@ -660,11 +663,17 @@ func decodeInputRichBlock(raw json.RawMessage) (InputRichBlock, error) {
 	case "map":
 		var value InputRichBlockMap
 		return &value, json.Unmarshal(raw, &value)
+	case "buttons":
+		var value InputRichBlockButtons
+		return &value, json.Unmarshal(raw, &value)
 	case "animation":
 		var value InputRichBlockAnimation
 		return &value, json.Unmarshal(raw, &value)
 	case "audio":
 		var value InputRichBlockAudio
+		return &value, json.Unmarshal(raw, &value)
+	case "document":
+		var value InputRichBlockDocument
 		return &value, json.Unmarshal(raw, &value)
 	case "photo":
 		var value InputRichBlockPhoto
@@ -1006,6 +1015,9 @@ func decodeRichBlock(raw json.RawMessage) (RichBlock, error) {
 	case "blockquote":
 		var value RichBlockBlockQuotation
 		return &value, json.Unmarshal(raw, &value)
+	case "expandable_blockquote":
+		var value RichBlockExpandableBlockQuotation
+		return &value, json.Unmarshal(raw, &value)
 	case "pullquote":
 		var value RichBlockPullQuotation
 		return &value, json.Unmarshal(raw, &value)
@@ -1024,11 +1036,17 @@ func decodeRichBlock(raw json.RawMessage) (RichBlock, error) {
 	case "map":
 		var value RichBlockMap
 		return &value, json.Unmarshal(raw, &value)
+	case "buttons":
+		var value RichBlockButtons
+		return &value, json.Unmarshal(raw, &value)
 	case "animation":
 		var value RichBlockAnimation
 		return &value, json.Unmarshal(raw, &value)
 	case "audio":
 		var value RichBlockAudio
+		return &value, json.Unmarshal(raw, &value)
+	case "document":
+		var value RichBlockDocument
 		return &value, json.Unmarshal(raw, &value)
 	case "photo":
 		var value RichBlockPhoto
@@ -1160,6 +1178,9 @@ func decodeRichText(raw json.RawMessage) (RichText, error) {
 			return &value, json.Unmarshal(raw, &value)
 		case "bot_command":
 			var value RichTextBotCommand
+			return &value, json.Unmarshal(raw, &value)
+		case "button":
+			var value RichTextButton
 			return &value, json.Unmarshal(raw, &value)
 		case "anchor":
 			var value RichTextAnchor
@@ -1986,6 +2007,34 @@ func (value *InputRichBlockDetails) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+func (value *InputRichBlockExpandableBlockQuotation) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text", "credit")
+	if err != nil {
+		return err
+	}
+	type alias InputRichBlockExpandableBlockQuotation
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = InputRichBlockExpandableBlockQuotation(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	if raw, ok := union["credit"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Credit = decoded
+	}
+	return nil
+}
+
 func (value *InputRichBlockFooter) UnmarshalJSON(data []byte) error {
 	union, base, err := splitUnionFields(data, "text")
 	if err != nil {
@@ -2469,6 +2518,34 @@ func (value *RichBlockDetails) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+func (value *RichBlockExpandableBlockQuotation) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text", "credit")
+	if err != nil {
+		return err
+	}
+	type alias RichBlockExpandableBlockQuotation
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichBlockExpandableBlockQuotation(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
+	}
+	if raw, ok := union["credit"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Credit = decoded
+	}
+	return nil
+}
+
 func (value *RichBlockFooter) UnmarshalJSON(data []byte) error {
 	union, base, err := splitUnionFields(data, "text")
 	if err != nil {
@@ -2703,6 +2780,27 @@ func (value *RichMessage) UnmarshalJSON(data []byte) error {
 			return err
 		}
 		value.Blocks = decoded
+	}
+	return nil
+}
+
+func (value *RichMessageButton) UnmarshalJSON(data []byte) error {
+	union, base, err := splitUnionFields(data, "text")
+	if err != nil {
+		return err
+	}
+	type alias RichMessageButton
+	var temp alias
+	if err := json.Unmarshal(base, &temp); err != nil {
+		return err
+	}
+	*value = RichMessageButton(temp)
+	if raw, ok := union["text"]; ok {
+		decoded, err := decodeRichText(raw)
+		if err != nil {
+			return err
+		}
+		value.Text = decoded
 	}
 	return nil
 }

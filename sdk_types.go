@@ -1,5 +1,5 @@
 // Telegram Bot API type definitions aligned with the official docs.
-// Source: https://core.telegram.org/bots/api (Bot API 10.2, July 14, 2026)
+// Source: https://core.telegram.org/bots/api (Bot API 10.3, August 24, 2026)
 
 package tgbot
 
@@ -329,6 +329,7 @@ type ChatAdministratorRights struct {
 	CanManageTopics         bool `json:"can_manage_topics,omitempty"`
 	CanManageDirectMessages bool `json:"can_manage_direct_messages,omitempty"`
 	CanManageTags           bool `json:"can_manage_tags,omitempty"`
+	CanSendWelcomeMessages  bool `json:"can_send_welcome_messages"`
 }
 
 // ChatBackground maps to Telegram Bot API type "ChatBackground".
@@ -511,6 +512,7 @@ type ChatMemberAdministrator struct {
 	CanManageTopics         bool   `json:"can_manage_topics,omitempty"`
 	CanManageDirectMessages bool   `json:"can_manage_direct_messages,omitempty"`
 	CanManageTags           bool   `json:"can_manage_tags,omitempty"`
+	CanSendWelcomeMessages  bool   `json:"can_send_welcome_messages"`
 	CustomTitle             string `json:"custom_title,omitempty"`
 }
 
@@ -691,6 +693,11 @@ type CommunityChatAdded struct {
 	Community *Community `json:"community"`
 }
 
+// CommunityChatJoined maps to Telegram Bot API type "CommunityChatJoined".
+type CommunityChatJoined struct {
+	Community *Community `json:"community"`
+}
+
 // CommunityChatRemoved maps to Telegram Bot API type "CommunityChatRemoved".
 type CommunityChatRemoved struct {
 }
@@ -727,6 +734,10 @@ type DirectMessagesTopic struct {
 	User    *User `json:"user,omitempty"`
 }
 
+// DisabledButton maps to Telegram Bot API type "DisabledButton".
+type DisabledButton struct {
+}
+
 // Document maps to Telegram Bot API type "Document".
 type Document struct {
 	FileID       string     `json:"file_id"`
@@ -756,6 +767,13 @@ type EncryptedPassportElement struct {
 	Selfie      *PassportFile  `json:"selfie,omitempty"`
 	Translation []PassportFile `json:"translation,omitempty"`
 	Hash        string         `json:"hash"`
+}
+
+// EphemeralMessageParameters maps to Telegram Bot API type "EphemeralMessageParameters".
+type EphemeralMessageParameters struct {
+	ReceiverUserID              int64  `json:"receiver_user_id"`
+	CallbackQueryID             string `json:"callback_query_id,omitempty"`
+	ReplaceCallbackQueryMessage bool   `json:"replace_callback_query_message,omitempty"`
 }
 
 // ExternalReplyInfo maps to Telegram Bot API type "ExternalReplyInfo".
@@ -968,11 +986,13 @@ type InlineKeyboardButton struct {
 	CopyText                     *CopyTextButton              `json:"copy_text,omitempty"`
 	CallbackGame                 *CallbackGame                `json:"callback_game,omitempty"`
 	Pay                          bool                         `json:"pay,omitempty"`
+	Disabled                     *DisabledButton              `json:"disabled,omitempty"`
 }
 
 // InlineKeyboardMarkup maps to Telegram Bot API type "InlineKeyboardMarkup".
 type InlineKeyboardMarkup struct {
 	InlineKeyboard [][]InlineKeyboardButton `json:"inline_keyboard"`
+	ForceReply     bool                     `json:"force_reply,omitempty"`
 }
 
 // InlineQuery maps to Telegram Bot API type "InlineQuery".
@@ -1701,6 +1721,15 @@ type InputRichBlockBlockQuotation struct {
 
 func (*InputRichBlockBlockQuotation) isInputRichBlock() {}
 
+// InputRichBlockButtons maps to Telegram Bot API type "InputRichBlockButtons".
+type InputRichBlockButtons struct {
+	Type    string              `json:"type"`
+	Buttons []RichMessageButton `json:"buttons"`
+	Align   string              `json:"align,omitempty"`
+}
+
+func (*InputRichBlockButtons) isInputRichBlock() {}
+
 // InputRichBlockCollage maps to Telegram Bot API type "InputRichBlockCollage".
 type InputRichBlockCollage struct {
 	Type    string            `json:"type"`
@@ -1726,6 +1755,24 @@ type InputRichBlockDivider struct {
 }
 
 func (*InputRichBlockDivider) isInputRichBlock() {}
+
+// InputRichBlockDocument maps to Telegram Bot API type "InputRichBlockDocument".
+type InputRichBlockDocument struct {
+	Type     string              `json:"type"`
+	Document *InputMediaDocument `json:"document"`
+	Caption  *RichBlockCaption   `json:"caption,omitempty"`
+}
+
+func (*InputRichBlockDocument) isInputRichBlock() {}
+
+// InputRichBlockExpandableBlockQuotation maps to Telegram Bot API type "InputRichBlockExpandableBlockQuotation".
+type InputRichBlockExpandableBlockQuotation struct {
+	Type   string   `json:"type"`
+	Text   RichText `json:"text"`
+	Credit RichText `json:"credit,omitempty"`
+}
+
+func (*InputRichBlockExpandableBlockQuotation) isInputRichBlock() {}
 
 // InputRichBlockFooter maps to Telegram Bot API type "InputRichBlockFooter".
 type InputRichBlockFooter struct {
@@ -1756,9 +1803,9 @@ type InputRichBlockListItem struct {
 type InputRichBlockMap struct {
 	Type     string            `json:"type"`
 	Location *Location         `json:"location"`
-	Zoom     int64             `json:"zoom"`
-	Width    int64             `json:"width"`
-	Height   int64             `json:"height"`
+	Zoom     int64             `json:"zoom,omitempty"`
+	Width    int64             `json:"width,omitempty"`
+	Height   int64             `json:"height,omitempty"`
 	Caption  *RichBlockCaption `json:"caption,omitempty"`
 }
 
@@ -1831,6 +1878,7 @@ type InputRichBlockTable struct {
 	Cells      [][]RichBlockTableCell `json:"cells"`
 	IsBordered bool                   `json:"is_bordered,omitempty"`
 	IsStriped  bool                   `json:"is_striped,omitempty"`
+	IsCompact  bool                   `json:"is_compact,omitempty"`
 	Caption    RichText               `json:"caption,omitempty"`
 }
 
@@ -2207,6 +2255,7 @@ type Message struct {
 	ChecklistTasksDone            *ChecklistTasksDone            `json:"checklist_tasks_done,omitempty"`
 	ChecklistTasksAdded           *ChecklistTasksAdded           `json:"checklist_tasks_added,omitempty"`
 	CommunityChatAdded            *CommunityChatAdded            `json:"community_chat_added,omitempty"`
+	CommunityChatJoined           *CommunityChatJoined           `json:"community_chat_joined,omitempty"`
 	CommunityChatRemoved          *CommunityChatRemoved          `json:"community_chat_removed,omitempty"`
 	DirectMessagePriceChanged     *DirectMessagePriceChanged     `json:"direct_message_price_changed,omitempty"`
 	ForumTopicCreated             *ForumTopicCreated             `json:"forum_topic_created,omitempty"`
@@ -2254,6 +2303,13 @@ type MessageEntity struct {
 	CustomEmojiID  string `json:"custom_emoji_id,omitempty"`
 	UnixTime       int64  `json:"unix_time,omitempty"`
 	DateTimeFormat string `json:"date_time_format,omitempty"`
+}
+
+// MessageGenerationStopped maps to Telegram Bot API type "MessageGenerationStopped".
+type MessageGenerationStopped struct {
+	Chat            *Chat `json:"chat"`
+	MessageThreadID int64 `json:"message_thread_id,omitempty"`
+	DraftID         int64 `json:"draft_id"`
 }
 
 // MessageId maps to Telegram Bot API type "MessageId".
@@ -2711,6 +2767,7 @@ type ReplyKeyboardMarkup struct {
 	OneTimeKeyboard       bool               `json:"one_time_keyboard,omitempty"`
 	InputFieldPlaceholder string             `json:"input_field_placeholder,omitempty"`
 	Selective             bool               `json:"selective,omitempty"`
+	ForceReply            bool               `json:"force_reply,omitempty"`
 }
 
 // ReplyKeyboardRemove maps to Telegram Bot API type "ReplyKeyboardRemove".
@@ -2802,6 +2859,15 @@ type RichBlockBlockQuotation struct {
 
 func (*RichBlockBlockQuotation) isRichBlock() {}
 
+// RichBlockButtons maps to Telegram Bot API type "RichBlockButtons".
+type RichBlockButtons struct {
+	Type    string              `json:"type"`
+	Buttons []RichMessageButton `json:"buttons"`
+	Align   string              `json:"align,omitempty"`
+}
+
+func (*RichBlockButtons) isRichBlock() {}
+
 // RichBlockCaption maps to Telegram Bot API type "RichBlockCaption".
 type RichBlockCaption struct {
 	Text   RichText `json:"text"`
@@ -2833,6 +2899,24 @@ type RichBlockDivider struct {
 }
 
 func (*RichBlockDivider) isRichBlock() {}
+
+// RichBlockDocument maps to Telegram Bot API type "RichBlockDocument".
+type RichBlockDocument struct {
+	Type     string            `json:"type"`
+	Document *Document         `json:"document"`
+	Caption  *RichBlockCaption `json:"caption,omitempty"`
+}
+
+func (*RichBlockDocument) isRichBlock() {}
+
+// RichBlockExpandableBlockQuotation maps to Telegram Bot API type "RichBlockExpandableBlockQuotation".
+type RichBlockExpandableBlockQuotation struct {
+	Type   string   `json:"type"`
+	Text   RichText `json:"text"`
+	Credit RichText `json:"credit,omitempty"`
+}
+
+func (*RichBlockExpandableBlockQuotation) isRichBlock() {}
 
 // RichBlockFooter maps to Telegram Bot API type "RichBlockFooter".
 type RichBlockFooter struct {
@@ -2940,6 +3024,7 @@ type RichBlockTable struct {
 	Cells      [][]RichBlockTableCell `json:"cells"`
 	IsBordered bool                   `json:"is_bordered,omitempty"`
 	IsStriped  bool                   `json:"is_striped,omitempty"`
+	IsCompact  bool                   `json:"is_compact,omitempty"`
 	Caption    RichText               `json:"caption,omitempty"`
 }
 
@@ -2986,6 +3071,21 @@ func (*RichBlockVoiceNote) isRichBlock() {}
 type RichMessage struct {
 	Blocks []RichBlock `json:"blocks"`
 	IsRtl  bool        `json:"is_rtl,omitempty"`
+}
+
+// RichMessageButton maps to Telegram Bot API type "RichMessageButton".
+type RichMessageButton struct {
+	Text                         RichText                     `json:"text"`
+	Style                        string                       `json:"style,omitempty"`
+	URL                          string                       `json:"url,omitempty"`
+	CallbackData                 string                       `json:"callback_data,omitempty"`
+	WebApp                       *WebAppInfo                  `json:"web_app,omitempty"`
+	LoginURL                     *LoginUrl                    `json:"login_url,omitempty"`
+	SwitchInlineQuery            string                       `json:"switch_inline_query,omitempty"`
+	SwitchInlineQueryCurrentChat string                       `json:"switch_inline_query_current_chat,omitempty"`
+	SwitchInlineQueryChosenChat  *SwitchInlineQueryChosenChat `json:"switch_inline_query_chosen_chat,omitempty"`
+	CopyText                     *CopyTextButton              `json:"copy_text,omitempty"`
+	Disabled                     *DisabledButton              `json:"disabled,omitempty"`
 }
 
 // RichText is a union type in Telegram Bot API.
@@ -3045,6 +3145,14 @@ type RichTextBotCommand struct {
 }
 
 func (*RichTextBotCommand) isRichText() {}
+
+// RichTextButton maps to Telegram Bot API type "RichTextButton".
+type RichTextButton struct {
+	Type   string             `json:"type"`
+	Button *RichMessageButton `json:"button"`
+}
+
+func (*RichTextButton) isRichText() {}
 
 // RichTextCashtag maps to Telegram Bot API type "RichTextCashtag".
 type RichTextCashtag struct {
@@ -3579,13 +3687,16 @@ type UniqueGiftColors struct {
 
 // UniqueGiftInfo maps to Telegram Bot API type "UniqueGiftInfo".
 type UniqueGiftInfo struct {
-	Gift               *UniqueGift `json:"gift"`
-	Origin             string      `json:"origin"`
-	LastResaleCurrency string      `json:"last_resale_currency,omitempty"`
-	LastResaleAmount   int64       `json:"last_resale_amount,omitempty"`
-	OwnedGiftID        string      `json:"owned_gift_id,omitempty"`
-	TransferStarCount  int64       `json:"transfer_star_count,omitempty"`
-	NextTransferDate   int64       `json:"next_transfer_date,omitempty"`
+	Gift               *UniqueGift     `json:"gift"`
+	Origin             string          `json:"origin"`
+	Text               string          `json:"text,omitempty"`
+	Entities           []MessageEntity `json:"entities,omitempty"`
+	IsPrivate          bool            `json:"is_private,omitempty"`
+	LastResaleCurrency string          `json:"last_resale_currency,omitempty"`
+	LastResaleAmount   int64           `json:"last_resale_amount,omitempty"`
+	OwnedGiftID        string          `json:"owned_gift_id,omitempty"`
+	TransferStarCount  int64           `json:"transfer_star_count,omitempty"`
+	NextTransferDate   int64           `json:"next_transfer_date,omitempty"`
 }
 
 // UniqueGiftModel maps to Telegram Bot API type "UniqueGiftModel".
@@ -3605,33 +3716,34 @@ type UniqueGiftSymbol struct {
 
 // Update maps to Telegram Bot API type "Update".
 type Update struct {
-	UpdateID                int64                        `json:"update_id"`
-	Message                 *Message                     `json:"message,omitempty"`
-	EditedMessage           *Message                     `json:"edited_message,omitempty"`
-	ChannelPost             *Message                     `json:"channel_post,omitempty"`
-	EditedChannelPost       *Message                     `json:"edited_channel_post,omitempty"`
-	BusinessConnection      *BusinessConnection          `json:"business_connection,omitempty"`
-	BusinessMessage         *Message                     `json:"business_message,omitempty"`
-	EditedBusinessMessage   *Message                     `json:"edited_business_message,omitempty"`
-	DeletedBusinessMessages *BusinessMessagesDeleted     `json:"deleted_business_messages,omitempty"`
-	GuestMessage            *Message                     `json:"guest_message,omitempty"`
-	MessageReaction         *MessageReactionUpdated      `json:"message_reaction,omitempty"`
-	MessageReactionCount    *MessageReactionCountUpdated `json:"message_reaction_count,omitempty"`
-	InlineQuery             *InlineQuery                 `json:"inline_query,omitempty"`
-	ChosenInlineResult      *ChosenInlineResult          `json:"chosen_inline_result,omitempty"`
-	CallbackQuery           *CallbackQuery               `json:"callback_query,omitempty"`
-	ShippingQuery           *ShippingQuery               `json:"shipping_query,omitempty"`
-	PreCheckoutQuery        *PreCheckoutQuery            `json:"pre_checkout_query,omitempty"`
-	PurchasedPaidMedia      *PaidMediaPurchased          `json:"purchased_paid_media,omitempty"`
-	Poll                    *Poll                        `json:"poll,omitempty"`
-	PollAnswer              *PollAnswer                  `json:"poll_answer,omitempty"`
-	MyChatMember            *ChatMemberUpdated           `json:"my_chat_member,omitempty"`
-	ChatMember              *ChatMemberUpdated           `json:"chat_member,omitempty"`
-	ChatJoinRequest         *ChatJoinRequest             `json:"chat_join_request,omitempty"`
-	ChatBoost               *ChatBoostUpdated            `json:"chat_boost,omitempty"`
-	RemovedChatBoost        *ChatBoostRemoved            `json:"removed_chat_boost,omitempty"`
-	ManagedBot              *ManagedBotUpdated           `json:"managed_bot,omitempty"`
-	Subscription            *BotSubscriptionUpdated      `json:"subscription,omitempty"`
+	UpdateID                 int64                        `json:"update_id"`
+	Message                  *Message                     `json:"message,omitempty"`
+	EditedMessage            *Message                     `json:"edited_message,omitempty"`
+	ChannelPost              *Message                     `json:"channel_post,omitempty"`
+	EditedChannelPost        *Message                     `json:"edited_channel_post,omitempty"`
+	BusinessConnection       *BusinessConnection          `json:"business_connection,omitempty"`
+	BusinessMessage          *Message                     `json:"business_message,omitempty"`
+	EditedBusinessMessage    *Message                     `json:"edited_business_message,omitempty"`
+	DeletedBusinessMessages  *BusinessMessagesDeleted     `json:"deleted_business_messages,omitempty"`
+	GuestMessage             *Message                     `json:"guest_message,omitempty"`
+	MessageReaction          *MessageReactionUpdated      `json:"message_reaction,omitempty"`
+	MessageReactionCount     *MessageReactionCountUpdated `json:"message_reaction_count,omitempty"`
+	InlineQuery              *InlineQuery                 `json:"inline_query,omitempty"`
+	ChosenInlineResult       *ChosenInlineResult          `json:"chosen_inline_result,omitempty"`
+	CallbackQuery            *CallbackQuery               `json:"callback_query,omitempty"`
+	ShippingQuery            *ShippingQuery               `json:"shipping_query,omitempty"`
+	PreCheckoutQuery         *PreCheckoutQuery            `json:"pre_checkout_query,omitempty"`
+	PurchasedPaidMedia       *PaidMediaPurchased          `json:"purchased_paid_media,omitempty"`
+	Poll                     *Poll                        `json:"poll,omitempty"`
+	PollAnswer               *PollAnswer                  `json:"poll_answer,omitempty"`
+	MyChatMember             *ChatMemberUpdated           `json:"my_chat_member,omitempty"`
+	ChatMember               *ChatMemberUpdated           `json:"chat_member,omitempty"`
+	ChatJoinRequest          *ChatJoinRequest             `json:"chat_join_request,omitempty"`
+	ChatBoost                *ChatBoostUpdated            `json:"chat_boost,omitempty"`
+	RemovedChatBoost         *ChatBoostRemoved            `json:"removed_chat_boost,omitempty"`
+	ManagedBot               *ManagedBotUpdated           `json:"managed_bot,omitempty"`
+	Subscription             *BotSubscriptionUpdated      `json:"subscription,omitempty"`
+	StoppedMessageGeneration *MessageGenerationStopped    `json:"stopped_message_generation,omitempty"`
 }
 
 // User maps to Telegram Bot API type "User".

@@ -4,33 +4,34 @@ package tgbot
 type UpdateType string
 
 const (
-	UpdateTypeUnknown                 UpdateType = ""
-	UpdateTypeMessage                 UpdateType = "message"
-	UpdateTypeEditedMessage           UpdateType = "edited_message"
-	UpdateTypeChannelPost             UpdateType = "channel_post"
-	UpdateTypeEditedChannelPost       UpdateType = "edited_channel_post"
-	UpdateTypeBusinessConnection      UpdateType = "business_connection"
-	UpdateTypeBusinessMessage         UpdateType = "business_message"
-	UpdateTypeEditedBusinessMessage   UpdateType = "edited_business_message"
-	UpdateTypeDeletedBusinessMessages UpdateType = "deleted_business_messages"
-	UpdateTypeGuestMessage            UpdateType = "guest_message"
-	UpdateTypeMessageReaction         UpdateType = "message_reaction"
-	UpdateTypeMessageReactionCount    UpdateType = "message_reaction_count"
-	UpdateTypeInlineQuery             UpdateType = "inline_query"
-	UpdateTypeChosenInlineResult      UpdateType = "chosen_inline_result"
-	UpdateTypeCallbackQuery           UpdateType = "callback_query"
-	UpdateTypeShippingQuery           UpdateType = "shipping_query"
-	UpdateTypePreCheckoutQuery        UpdateType = "pre_checkout_query"
-	UpdateTypePurchasedPaidMedia      UpdateType = "purchased_paid_media"
-	UpdateTypePoll                    UpdateType = "poll"
-	UpdateTypePollAnswer              UpdateType = "poll_answer"
-	UpdateTypeMyChatMember            UpdateType = "my_chat_member"
-	UpdateTypeChatMember              UpdateType = "chat_member"
-	UpdateTypeChatJoinRequest         UpdateType = "chat_join_request"
-	UpdateTypeChatBoost               UpdateType = "chat_boost"
-	UpdateTypeRemovedChatBoost        UpdateType = "removed_chat_boost"
-	UpdateTypeManagedBot              UpdateType = "managed_bot"
-	UpdateTypeSubscription            UpdateType = "subscription"
+	UpdateTypeUnknown                  UpdateType = ""
+	UpdateTypeMessage                  UpdateType = "message"
+	UpdateTypeEditedMessage            UpdateType = "edited_message"
+	UpdateTypeChannelPost              UpdateType = "channel_post"
+	UpdateTypeEditedChannelPost        UpdateType = "edited_channel_post"
+	UpdateTypeBusinessConnection       UpdateType = "business_connection"
+	UpdateTypeBusinessMessage          UpdateType = "business_message"
+	UpdateTypeEditedBusinessMessage    UpdateType = "edited_business_message"
+	UpdateTypeDeletedBusinessMessages  UpdateType = "deleted_business_messages"
+	UpdateTypeGuestMessage             UpdateType = "guest_message"
+	UpdateTypeMessageReaction          UpdateType = "message_reaction"
+	UpdateTypeMessageReactionCount     UpdateType = "message_reaction_count"
+	UpdateTypeInlineQuery              UpdateType = "inline_query"
+	UpdateTypeChosenInlineResult       UpdateType = "chosen_inline_result"
+	UpdateTypeCallbackQuery            UpdateType = "callback_query"
+	UpdateTypeShippingQuery            UpdateType = "shipping_query"
+	UpdateTypePreCheckoutQuery         UpdateType = "pre_checkout_query"
+	UpdateTypePurchasedPaidMedia       UpdateType = "purchased_paid_media"
+	UpdateTypePoll                     UpdateType = "poll"
+	UpdateTypePollAnswer               UpdateType = "poll_answer"
+	UpdateTypeMyChatMember             UpdateType = "my_chat_member"
+	UpdateTypeChatMember               UpdateType = "chat_member"
+	UpdateTypeChatJoinRequest          UpdateType = "chat_join_request"
+	UpdateTypeChatBoost                UpdateType = "chat_boost"
+	UpdateTypeRemovedChatBoost         UpdateType = "removed_chat_boost"
+	UpdateTypeManagedBot               UpdateType = "managed_bot"
+	UpdateTypeSubscription             UpdateType = "subscription"
+	UpdateTypeStoppedMessageGeneration UpdateType = "stopped_message_generation"
 )
 
 // AllUpdateTypes lists every currently supported Telegram update type.
@@ -61,6 +62,7 @@ var AllUpdateTypes = []UpdateType{
 	UpdateTypeRemovedChatBoost,
 	UpdateTypeManagedBot,
 	UpdateTypeSubscription,
+	UpdateTypeStoppedMessageGeneration,
 }
 
 // Type returns the concrete update type.
@@ -121,6 +123,8 @@ func (update *Update) Type() UpdateType {
 		return UpdateTypeManagedBot
 	case update.Subscription != nil:
 		return UpdateTypeSubscription
+	case update.StoppedMessageGeneration != nil:
+		return UpdateTypeStoppedMessageGeneration
 	default:
 		return UpdateTypeUnknown
 	}
@@ -184,12 +188,17 @@ func (update *Update) Payload() any {
 		return update.ManagedBot
 	case UpdateTypeSubscription:
 		return update.Subscription
+	case UpdateTypeStoppedMessageGeneration:
+		return update.StoppedMessageGeneration
 	default:
 		return nil
 	}
 }
 
-// EffectiveMessage returns the first message-like payload for convenience helpers.
+// EffectiveMessage returns the first message-like payload for convenience
+// helpers. Callback query updates resolve to the message that carried the
+// inline keyboard when Telegram still exposes it; inaccessible messages yield
+// no effective message.
 func (update *Update) EffectiveMessage() *Message {
 	if update == nil {
 		return nil
@@ -209,6 +218,11 @@ func (update *Update) EffectiveMessage() *Message {
 		return update.EditedBusinessMessage
 	case update.GuestMessage != nil:
 		return update.GuestMessage
+	case update.CallbackQuery != nil && update.CallbackQuery.Message != nil:
+		if message, ok := update.CallbackQuery.Message.(*Message); ok {
+			return message
+		}
+		return nil
 	default:
 		return nil
 	}
