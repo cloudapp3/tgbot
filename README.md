@@ -157,6 +157,21 @@ return `503` in `AckAfterEnqueue` mode. See [`ext/README.md`](./ext/README.md).
 - `examples/async_updates`
 - `examples/ext_polling`
 
+## Used in Production
+
+- **[VPSHub](https://vpshub.bestcheapvps.org) & [VPSMarket](https://www.bestcheapvps.org)** — Real-time VPS restock alert channels and a zero-disk benchmark image proxy that streams uncompressed PNG share cards by Telegram `file_id` via `GetFile` and `Bot.DownloadFile`.
+- **[vmbench](https://github.com/cloudapp3/vmbench)** — Cross-platform Go VPS hardware, routing, and throughput checkup CLI publishing verified benchmark reports and Telegram share cards.
+- **[KKTT News](https://kktt.net/en-US/news/)** — Multi-source tech and market news aggregator pushing structured story briefings to Telegram channels with `ExponentialRetryPolicy` rate-limit handling.
+- **[vmbot](https://github.com/cloudapp3/vmbot)** — Zero-captcha, single-binary Go Telegram group anti-spam and anti-ad bot built on tgbot and tgbot/ext.
+
+Using `tgbot` in production? Open a pull request to add your project here.
+
+## Contributing
+
+Contributions are welcome. Keep runtime dependencies at zero (Go standard library only) and run `./scripts/check_generated.sh`, `go test -race ./...`, and `go run ./cmd/apicheck` before opening a pull request.
+
+Looking for a self-contained starter task? Browse open [**`good first issue`**](https://github.com/cloudapp3/tgbot/labels/good%20first%20issue) tickets, and see [`CONTRIBUTING.md`](./CONTRIBUTING.md) for development details.
+
 ## Official Coverage
 
 This SDK is verified against the official Telegram Bot API documentation at `https://core.telegram.org/bots/api`.

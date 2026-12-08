@@ -127,6 +127,15 @@ El `WebhookHandler` anterior sigue siendo síncrono. Para concurrencia acotada, 
 - `examples/async_updates`
 - `examples/ext_polling`
 
+## Usado en Producción
+
+- **[VPSHub](https://vpshub.bestcheapvps.org) y [VPSMarket](https://www.bestcheapvps.org)** — Alertas de stock de VPS en tiempo real y proxy de imágenes de benchmark sin disco en local mediante `GetFile` y `Bot.DownloadFile`.
+- **[vmbench](https://github.com/cloudapp3/vmbench)** — CLI multiplataforma en Go para pruebas de hardware y red en VPS con tarjetas compartibles en Telegram.
+- **[KKTT News](https://kktt.net/en-US/news/)** — Agregador de noticias tecnológicas y de mercado que publica resúmenes automatizados en canales de Telegram.
+- **[vmbot](https://github.com/cloudapp3/vmbot)** — Bot de Go contra el spam y la publicidad en grupos de Telegram, sin CAPTCHA de entrada y en un solo binario, basado en tgbot y tgbot/ext.
+
+¿Quieres contribuir? Revisa los issues con la etiqueta [**`good first issue`**](https://github.com/cloudapp3/tgbot/labels/good%20first%20issue) y consulta [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+
 ## Cobertura Oficial
 
 Este SDK se verifica contra la documentación oficial de Telegram Bot API en `https://core.telegram.org/bots/api`.

@@ -127,6 +127,21 @@ func main() {
 - `examples/async_updates`
 - `examples/ext_polling`
 
+## 生产环境案例
+
+- **[VPSHub](https://vpshub.bestcheapvps.org) 与 [VPSMarket](https://www.bestcheapvps.org)** — 实时 VPS 补货监控频道通知，以及基于 Telegram `file_id`（`GetFile` + `Bot.DownloadFile`）流式反代无损 PNG 跑分分享卡的零磁盘图床服务。
+- **[vmbench](https://github.com/cloudapp3/vmbench)** — 跨平台 Go 服务器硬件、三网回程与吞吐体检 CLI，生成在线实测报告与 Telegram 分享卡片。
+- **[KKTT News](https://kktt.net/en-US/news/)** — 多源科技与市场资讯聚合终端，基于 `ExponentialRetryPolicy` 自动处理限流并推送结构化简报。
+- **[vmbot](https://github.com/cloudapp3/vmbot)** — 基于 tgbot 与 tgbot/ext 构建的免进群验证码、单二进制 Go 群组反灰产/反广告机器人。
+
+如果你的生产项目也在使用 `tgbot`，欢迎提交 PR 添加到列表中。
+
+## 参与贡献
+
+欢迎提交 Issue 与 PR。请保持运行时零第三方依赖（仅使用 Go 标准库），并在提交前运行 `./scripts/check_generated.sh`、`go test -race ./...` 与 `go run ./cmd/apicheck`。
+
+想找一个边界清晰的入门任务？可直接查看带有 [**`good first issue`**](https://github.com/cloudapp3/tgbot/labels/good%20first%20issue) 标签的待办任务，详见 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)。
+
 ## 官方覆盖校验
 
 此 SDK 会对照官方 Telegram Bot API 文档进行校验：`https://core.telegram.org/bots/api`。

@@ -1,5 +1,9 @@
 # Contributing
 
+## First-time contributors
+
+Looking for a well-scoped task to start with? Check open issues labeled [`good first issue`](https://github.com/cloudapp3/tgbot/labels/good%20first%20issue). Each ticket lists exact target files, standard-library constraints, and acceptance checks.
+
 ## Development setup
 
 tgbot supports Go 1.22 and newer. The full verification path also requires Bash, Python 3, `gzip`, and `diff`. Clone the repository and run:

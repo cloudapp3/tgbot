@@ -127,6 +127,15 @@ func main() {
 - `examples/async_updates`
 - `examples/ext_polling`
 
+## 本番環境での採用事例
+
+- **[VPSHub](https://vpshub.bestcheapvps.org) & [VPSMarket](https://www.bestcheapvps.org)** — VPS 在庫復活のリアルタイム通知および `GetFile` と `Bot.DownloadFile` を用いたディスクレス PNG ベンチマーク画像プロキシ。
+- **[vmbench](https://github.com/cloudapp3/vmbench)** — Go 製クロスプラットフォーム VPS ベンチマーク CLI と Telegram シェアカード連携。
+- **[KKTT News](https://kktt.net/en-US/news/)** — テック・マーケットニュースの自動要約配信パイプライン。
+- **[vmbot](https://github.com/cloudapp3/vmbot)** — tgbot と tgbot/ext を使った Go 製の Telegram グループ向けスパム・広告対策ボット。参加時の CAPTCHA は不要で、単一バイナリで動作します。
+
+コントリビュート歓迎です。まずは [**`good first issue`**](https://github.com/cloudapp3/tgbot/labels/good%20first%20issue) ラベル付きの Issue と [`CONTRIBUTING.md`](../../CONTRIBUTING.md) をご覧ください。
+
 ## 公式カバレッジ
 
 この SDK は公式 Telegram Bot API ドキュメント `https://core.telegram.org/bots/api` を基準に検証できます。
