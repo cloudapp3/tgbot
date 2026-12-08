@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"math/rand"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -18,6 +20,10 @@ const (
 	defaultRetryInitialDelay = 200 * time.Millisecond
 	defaultRetryMaxDelay     = 5 * time.Second
 )
+
+// ErrResponseTooLarge indicates that a Telegram API response body exceeded the
+// configured response body size limit.
+var ErrResponseTooLarge = errors.New("telegram response body exceeds limit")
 
 // RequestEvent contains safe metadata for one Telegram request attempt. It
 // never contains the bot token, request URL, request parameters, or body.
@@ -142,9 +148,10 @@ func (policy ExponentialRetryPolicy) exponentialDelay(attempt int) time.Duration
 }
 
 type requestConfig struct {
-	observer    RequestObserver
-	logger      *slog.Logger
-	retryPolicy RetryPolicy
+	observer          RequestObserver
+	logger            *slog.Logger
+	retryPolicy       RetryPolicy
+	responseBodyLimit int64
 }
 
 // WithRequestObserver registers an observer for safe per-attempt metadata.
@@ -175,6 +182,24 @@ func WithRetryPolicy(policy RetryPolicy) BotOption {
 	}
 }
 
+// WithResponseBodyLimit overrides the maximum JSON response body size read by
+// Bot API calls (default 4 MiB). Non-positive values are ignored. Streaming
+// downloads returned by Bot.DownloadFile are not subject to this limit.
+func WithResponseBodyLimit(limit int64) BotOption {
+	return func(bot *Bot) {
+		if bot != nil && limit > 0 {
+			bot.request.responseBodyLimit = limit
+		}
+	}
+}
+
+func (bot *Bot) effectiveResponseBodyLimit() int64 {
+	if bot == nil || bot.request.responseBodyLimit <= 0 {
+		return defaultBotResponseBodySize
+	}
+	return bot.request.responseBodyLimit
+}
+
 func (bot *Bot) configureRequestLogger() {
 	if bot.request.logger != nil {
 		return
@@ -203,7 +228,7 @@ func (bot *Bot) call(ctx context.Context, method string, params any, result any)
 
 	plan, err := buildBotRequestPlan(params)
 	if err != nil {
-		return err
+		return redactBotError(err, bot.token)
 	}
 	ctx, cancel := bot.withDefaultRequestTimeout(ctx, methodName, params, plan.upload)
 	defer cancel()
@@ -212,6 +237,7 @@ func (bot *Bot) call(ctx context.Context, method string, params any, result any)
 	for attempt := 1; ; attempt++ {
 		started := time.Now()
 		outcome := bot.executeRequestAttempt(ctx, requestURL, methodName, plan, result)
+		outcome.err = redactBotError(outcome.err, bot.token)
 		safeErr := safeRequestError(outcome)
 		event := RequestEvent{
 			Method:       safeRequestMethod(methodName, bot.token),
@@ -286,7 +312,8 @@ func (bot *Bot) executeRequestAttempt(
 		if body != nil {
 			_ = body.finish()
 		}
-		return newRequestAttemptOutcome(0, false, fmt.Errorf("build telegram request: %w", err))
+		return newRequestAttemptOutcome(0, false,
+			fmt.Errorf("build telegram request: %w", redactBotError(err, bot.token)))
 	}
 	if httpMethod == http.MethodPost {
 		request.Header.Set("Content-Type", body.contentType)
@@ -301,53 +328,85 @@ func (bot *Bot) executeRequestAttempt(
 		if response != nil && response.Body != nil {
 			_ = response.Body.Close()
 		}
-		return newRequestAttemptOutcome(0, false, fmt.Errorf("stream telegram multipart request: %w", bodyErr))
+		return newRequestAttemptOutcome(0, false,
+			fmt.Errorf("stream telegram multipart request: %w", redactBotError(bodyErr, bot.token)))
 	}
 	if requestErr != nil {
-		return newRequestAttemptOutcome(0, true, fmt.Errorf("send telegram request: %w", requestErr))
+		return newRequestAttemptOutcome(0, true,
+			fmt.Errorf("send telegram request: %w", redactBotError(requestErr, bot.token)))
 	}
 	if response == nil || response.Body == nil {
 		return newRequestAttemptOutcome(0, true, fmt.Errorf("send telegram request: empty response"))
 	}
 	defer response.Body.Close()
 
-	responseBody, err := io.ReadAll(io.LimitReader(response.Body, defaultBotResponseBodySize))
+	limit := bot.effectiveResponseBodyLimit()
+	responseBody, tooLarge, err := readBoundedResponseBody(response.Body, limit)
 	if err != nil {
-		return newRequestAttemptOutcome(response.StatusCode, true, fmt.Errorf("read telegram response: %w", err))
+		return newRequestAttemptOutcome(response.StatusCode, true,
+			fmt.Errorf("read telegram response: %w", redactBotError(err, bot.token)))
 	}
 
 	var envelope APIResponse
 	var envelopeErr error
-	if len(responseBody) > 0 {
+	if !tooLarge && len(responseBody) > 0 {
 		envelopeErr = json.Unmarshal(responseBody, &envelope)
 	}
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return newRequestAttemptOutcome(response.StatusCode, false, buildBotAPIError(response.StatusCode, envelope, responseBody))
+		return newRequestAttemptOutcome(response.StatusCode, false,
+			redactBotError(buildBotAPIError(response.StatusCode, envelope, responseBody), bot.token))
+	}
+	if tooLarge {
+		return newRequestAttemptOutcome(response.StatusCode, false,
+			fmt.Errorf("read telegram response for %s (%d-byte limit): %w",
+				safeRequestMethod(methodName, bot.token), limit, ErrResponseTooLarge))
 	}
 	if len(responseBody) == 0 {
 		return requestAttemptOutcome{statusCode: response.StatusCode}
 	}
 	if envelopeErr != nil {
-		return newRequestAttemptOutcome(response.StatusCode, false, fmt.Errorf("decode telegram envelope: %w", envelopeErr))
+		return newRequestAttemptOutcome(response.StatusCode, false,
+			fmt.Errorf("decode telegram envelope: %w", redactBotError(envelopeErr, bot.token)))
 	}
 	if !envelope.OK {
-		return newRequestAttemptOutcome(response.StatusCode, false, buildBotAPIError(response.StatusCode, envelope, responseBody))
+		return newRequestAttemptOutcome(response.StatusCode, false,
+			redactBotError(buildBotAPIError(response.StatusCode, envelope, responseBody), bot.token))
 	}
 	if result == nil || len(envelope.Result) == 0 {
 		return requestAttemptOutcome{statusCode: response.StatusCode}
 	}
+	safeMethod := safeRequestMethod(methodName, bot.token)
 	if handled, err := decodeIntoKnownUnionResult(result, envelope.Result); handled {
 		if err != nil {
 			return newRequestAttemptOutcome(response.StatusCode, false,
-				fmt.Errorf("decode telegram union result for %s: %w", methodName, err))
+				fmt.Errorf("decode telegram union result for %s: %w", safeMethod, redactBotError(err, bot.token)))
 		}
 		return requestAttemptOutcome{statusCode: response.StatusCode}
 	}
 	if err := json.Unmarshal(envelope.Result, result); err != nil {
 		return newRequestAttemptOutcome(response.StatusCode, false,
-			fmt.Errorf("decode telegram result for %s: %w", methodName, err))
+			fmt.Errorf("decode telegram result for %s: %w", safeMethod, redactBotError(err, bot.token)))
 	}
 	return requestAttemptOutcome{statusCode: response.StatusCode}
+}
+
+func readBoundedResponseBody(reader io.Reader, limit int64) ([]byte, bool, error) {
+	if limit <= 0 {
+		limit = defaultBotResponseBodySize
+	}
+	if limit == math.MaxInt64 {
+		body, err := io.ReadAll(reader)
+		return body, false, err
+	}
+
+	body, err := io.ReadAll(io.LimitReader(reader, limit+1))
+	if err != nil {
+		return nil, false, err
+	}
+	if int64(len(body)) > limit {
+		return body[:limit], true, nil
+	}
+	return body, false, nil
 }
 
 func newRequestAttemptOutcome(statusCode int, networkError bool, err error) requestAttemptOutcome {
@@ -409,11 +468,155 @@ func (bot *Bot) reportRequestEvent(ctx context.Context, event RequestEvent) {
 	bot.request.logger.DebugContext(ctx, "telegram request", attrs...)
 }
 
-func redactToken(value, token string) string {
+func tokenRedactionVariants(token string) []string {
 	if token == "" {
+		return nil
+	}
+	variants := make([]string, 0, 5)
+	addVariant := func(candidate string) {
+		if candidate == "" {
+			return
+		}
+		for _, existing := range variants {
+			if existing == candidate {
+				return
+			}
+		}
+		variants = append(variants, candidate)
+	}
+
+	addVariant(token)
+	pathEscaped := url.PathEscape(token)
+	addVariant(pathEscaped)
+	addVariant(lowerPercentHex(pathEscaped))
+	queryEscaped := url.QueryEscape(token)
+	addVariant(queryEscaped)
+	addVariant(lowerPercentHex(queryEscaped))
+	return variants
+}
+
+func lowerPercentHex(escaped string) string {
+	if !strings.Contains(escaped, "%") {
+		return escaped
+	}
+	bytesOut := []byte(escaped)
+	for index := 0; index+2 < len(bytesOut); index++ {
+		if bytesOut[index] != '%' {
+			continue
+		}
+		for offset := 1; offset <= 2; offset++ {
+			ch := bytesOut[index+offset]
+			if ch >= 'A' && ch <= 'F' {
+				bytesOut[index+offset] = ch + ('a' - 'A')
+			}
+		}
+	}
+	return string(bytesOut)
+}
+
+func containsToken(value, token string) bool {
+	if value == "" || token == "" {
+		return false
+	}
+	for _, variant := range tokenRedactionVariants(token) {
+		if strings.Contains(value, variant) {
+			return true
+		}
+	}
+	return false
+}
+
+func redactToken(value, token string) string {
+	if value == "" || token == "" {
 		return value
 	}
-	return strings.ReplaceAll(value, token, "[REDACTED]")
+	redacted := value
+	for _, variant := range tokenRedactionVariants(token) {
+		redacted = strings.ReplaceAll(redacted, variant, "[REDACTED]")
+	}
+	return redacted
+}
+
+type redactedError struct {
+	message string
+	cause   error
+}
+
+func (err *redactedError) Error() string {
+	return err.message
+}
+
+func (err *redactedError) Unwrap() error {
+	return err.cause
+}
+
+type redactedMultiError struct {
+	message string
+	causes  []error
+}
+
+func (err *redactedMultiError) Error() string {
+	return err.message
+}
+
+func (err *redactedMultiError) Unwrap() []error {
+	return err.causes
+}
+
+func errorTreeContainsToken(err error, token string) bool {
+	if err == nil || token == "" {
+		return false
+	}
+	if containsToken(err.Error(), token) {
+		return true
+	}
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) && containsToken(urlErr.URL, token) {
+		return true
+	}
+	var apiErr *APIError
+	if errors.As(err, &apiErr) && containsToken(apiErr.Message, token) {
+		return true
+	}
+	return false
+}
+
+func redactBotError(err error, token string) error {
+	if !errorTreeContainsToken(err, token) {
+		return err
+	}
+
+	if urlErr, ok := err.(*url.Error); ok {
+		return &url.Error{
+			Op:  urlErr.Op,
+			URL: redactToken(urlErr.URL, token),
+			Err: redactBotError(urlErr.Err, token),
+		}
+	}
+	if apiErr, ok := err.(*APIError); ok {
+		cloned := *apiErr
+		cloned.Message = redactToken(cloned.Message, token)
+		return &cloned
+	}
+	if single, ok := err.(interface{ Unwrap() error }); ok {
+		cause := redactBotError(single.Unwrap(), token)
+		return &redactedError{
+			message: redactToken(err.Error(), token),
+			cause:   cause,
+		}
+	}
+	if multi, ok := err.(interface{ Unwrap() []error }); ok {
+		rawCauses := multi.Unwrap()
+		causes := make([]error, len(rawCauses))
+		for index, item := range rawCauses {
+			causes[index] = redactBotError(item, token)
+		}
+		return &redactedMultiError{
+			message: redactToken(err.Error(), token),
+			causes:  causes,
+		}
+	}
+	return errors.New(redactToken(err.Error(), token))
 }
 
 func safeRequestMethod(method, token string) string {

@@ -17,7 +17,7 @@
 - 完整覆盖 Telegram Bot API 的方法与类型
 - 为 Telegram 多态字段和结果提供强类型 union 解码
 - 运行时零第三方依赖，仅使用标准库
-- 提供文件上传辅助能力，支持 `file_id`、URL、本地路径和 `io.Reader`
+- 提供文件上传辅助（`file_id`、URL、本地路径、`io.Reader`）与流式文件下载 `Bot.DownloadFile`
 - 提供显式启用的重试、Telegram `retry_after` 处理与安全请求观测
 - 提供基于 channel 的异步长轮询和有界应用分发
 - 在 `ext` 中提供类似 PTB 的路由组、中间件、优先级、过滤器与传播控制
@@ -60,7 +60,7 @@ go get github.com/cloudapp3/tgbot
 
 ## 请求治理与有界分发
 
-请求默认只执行一次。只有配置 `WithRetryPolicy` 后才会重试，因为对有副作用的方法重试可能造成重复操作。`RequestObserver` 与结构化 debug 日志不会暴露 bot token、请求 URL、参数或 body；任意 `InputFile.Reader` 上传不会重试。
+请求默认只执行一次。只有配置 `WithRetryPolicy` 后才会重试，因为对有副作用的方法重试可能造成重复操作。返回的传输层错误、`RequestObserver` 与结构化 debug 日志均会对 bot token 脱敏；JSON 响应采用 `limit + 1` 溢出检测（`ErrResponseTooLarge`，可通过 `WithResponseBodyLimit` 配置），`Bot.DownloadFile` 支持不受 JSON 大小限制的流式下载；任意 `InputFile.Reader` 上传不会重试。
 
 `ext.Dispatcher` 提供固定 worker 和有界队列。Webhook 可使用 `AckAfterProcess` 同步确认，或在显式持有 dispatcher 时使用 `AckAfterEnqueue` 入队后确认；队列已满或 dispatcher 已关闭时返回 `503`。完整示例见 [`ext/README.md`](../../ext/README.md)。
 

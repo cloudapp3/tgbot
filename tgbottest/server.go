@@ -2,6 +2,7 @@
 package tgbottest
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -60,8 +61,9 @@ type Request struct {
 }
 
 type queuedResponse struct {
-	statusCode int
-	body       []byte
+	statusCode  int
+	contentType string
+	body        []byte
 }
 
 // Server is a closeable, concurrency-safe fake Telegram Bot API server.
@@ -109,7 +111,7 @@ func (server *Server) Client() *http.Client {
 	return server.client
 }
 
-// Enqueue appends a response to the FIFO response queue.
+// Enqueue appends a JSON response envelope to the FIFO response queue.
 func (server *Server) Enqueue(statusCode int, envelope Envelope) error {
 	if server == nil {
 		return ErrClosed
@@ -121,13 +123,36 @@ func (server *Server) Enqueue(statusCode int, envelope Envelope) error {
 	if err != nil {
 		return fmt.Errorf("encode Telegram response envelope: %w", err)
 	}
+	return server.enqueueRaw(statusCode, "application/json", body)
+}
 
+// EnqueueBytes appends a raw binary or text response (such as a file download
+// served from /file/bot<token>/<file_path>) to the FIFO response queue.
+func (server *Server) EnqueueBytes(statusCode int, contentType string, body []byte) error {
+	if server == nil {
+		return ErrClosed
+	}
+	if statusCode < 200 || statusCode > 599 {
+		return fmt.Errorf("invalid HTTP status code %d", statusCode)
+	}
+	trimmedType := strings.TrimSpace(contentType)
+	if trimmedType == "" {
+		trimmedType = "application/octet-stream"
+	}
+	return server.enqueueRaw(statusCode, trimmedType, bytes.Clone(body))
+}
+
+func (server *Server) enqueueRaw(statusCode int, contentType string, body []byte) error {
 	server.mu.Lock()
 	defer server.mu.Unlock()
 	if server.closed {
 		return ErrClosed
 	}
-	server.responses = append(server.responses, queuedResponse{statusCode: statusCode, body: body})
+	server.responses = append(server.responses, queuedResponse{
+		statusCode:  statusCode,
+		contentType: contentType,
+		body:        body,
+	})
 	return nil
 }
 
@@ -178,7 +203,11 @@ func (server *Server) serveHTTP(writer http.ResponseWriter, request *http.Reques
 	captured := captureRequest(request)
 	response := server.recordAndDequeue(captured)
 
-	writer.Header().Set("Content-Type", "application/json")
+	contentType := response.contentType
+	if contentType == "" {
+		contentType = "application/json"
+	}
+	writer.Header().Set("Content-Type", contentType)
 	writer.WriteHeader(response.statusCode)
 	_, _ = writer.Write(response.body)
 }
@@ -194,7 +223,11 @@ func (server *Server) recordAndDequeue(request Request) queuedResponse {
 			ErrorCode:   http.StatusInternalServerError,
 			Description: "no response queued in fake Telegram API server",
 		})
-		return queuedResponse{statusCode: http.StatusInternalServerError, body: body}
+		return queuedResponse{
+			statusCode:  http.StatusInternalServerError,
+			contentType: "application/json",
+			body:        body,
+		}
 	}
 	response := server.responses[0]
 	server.responses = server.responses[1:]
@@ -202,10 +235,14 @@ func (server *Server) recordAndDequeue(request Request) queuedResponse {
 }
 
 func captureRequest(request *http.Request) Request {
+	rawPath := request.URL.EscapedPath()
+	if rawPath == "" {
+		rawPath = request.URL.Path
+	}
 	captured := Request{
 		HTTPMethod:  request.Method,
 		ContentType: request.Header.Get("Content-Type"),
-		Method:      telegramMethod(request.URL.Path),
+		Method:      telegramMethod(rawPath),
 	}
 
 	mediaType, parameters, err := mime.ParseMediaType(captured.ContentType)
@@ -295,6 +332,18 @@ func telegramMethod(requestPath string) string {
 		return ""
 	}
 	segments := strings.Split(trimmed, "/")
+	if len(segments) >= 3 && segments[0] == "file" && strings.HasPrefix(segments[1], "bot") {
+		decoded := make([]string, 0, len(segments)-2)
+		for _, segment := range segments[2:] {
+			unescaped, err := url.PathUnescape(segment)
+			if err != nil {
+				decoded = append(decoded, segment)
+			} else {
+				decoded = append(decoded, unescaped)
+			}
+		}
+		return "file/" + strings.Join(decoded, "/")
+	}
 	method, err := url.PathUnescape(segments[len(segments)-1])
 	if err != nil {
 		return segments[len(segments)-1]

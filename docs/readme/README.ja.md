@@ -17,7 +17,7 @@
 - Telegram Bot API のメソッドと型を幅広くカバー
 - Telegram の多態フィールドと結果に対する型安全な union デコードをサポート
 - 実行時のサードパーティ依存なし、標準ライブラリのみ使用
-- ファイルアップロード用ヘルパー（`file_id`、URL、ローカルパス、`io.Reader`）を提供
+- ファイルアップロード用ヘルパー（`file_id`、URL、ローカルパス、`io.Reader`）とストリーミング `Bot.DownloadFile` を提供
 - 明示的に有効化するリトライ、Telegram `retry_after`、安全なリクエスト観測
 - channel ベースの非同期ロングポーリングと有界アプリケーション分配
 - `ext` の PTB 風ルートグループ、middleware、優先度、filter、伝播制御

@@ -9,7 +9,19 @@ notes live under [`docs/releases/`](./docs/releases).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+See [`docs/releases/v0.2.1.md`](./docs/releases/v0.2.1.md) for the full notes.
+
 ### Added
+
+- `Bot.DownloadFile` streams Telegram files from `/file/bot<token>/<file_path>`
+  without prebuffering or applying the JSON response limit, with path-traversal
+  validation, retry/observer integration, and token-redacted errors.
+- `WithResponseBodyLimit` and `ErrResponseTooLarge` provide explicit `limit + 1`
+  JSON response overflow detection instead of silent truncation at 4 MiB.
+- `tgbottest.Server.EnqueueBytes` queues raw binary responses and records
+  `/file/bot<token>/<file_path>` download requests for tests.
 
 - `Bot.Me` returns the bot's own `User`, fetching it once with getMe and
   caching the result for the process lifetime.
@@ -24,6 +36,10 @@ notes live under [`docs/releases/`](./docs/releases).
   and the public API baseline grew to 4,551 entries.
 
 ### Fixed
+
+- Returned transport, `*url.Error`, mid-stream download, and non-JSON HTTP
+  gateway errors now redact raw and URL-escaped bot tokens while preserving
+  `errors.Is` and `errors.As` unwrapping.
 
 - `Update.EffectiveMessage()` now resolves the message behind a callback query,
   including command extraction via `Update.Command()`.
@@ -80,6 +96,7 @@ See [`docs/releases/v0.1.0.md`](./docs/releases/v0.1.0.md).
   with subscriptions, `ext` routing with webhook/polling integration,
   `cmd/apigen` sync tooling, five runnable examples, and localized READMEs.
 
-[Unreleased]: https://github.com/cloudapp3/tgbot/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cloudapp3/tgbot/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/cloudapp3/tgbot/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/cloudapp3/tgbot/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cloudapp3/tgbot/releases/tag/v0.1.0

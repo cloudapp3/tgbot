@@ -373,3 +373,57 @@ func TestServerRequestsSnapshotDuringConcurrentTraffic(t *testing.T) {
 		}
 	}
 }
+
+func TestServerEnqueueBytesSupportsDownloadFile(t *testing.T) {
+	server := tgbottest.NewServer()
+	defer server.Close()
+
+	wantBytes := []byte("\x89PNG\r\n\x1a\nbench-share-card")
+	if err := server.Enqueue(http.StatusOK, tgbottest.Envelope{
+		OK: true,
+		Result: map[string]any{
+			"file_id":        "AgACAgIAAxkBAAI",
+			"file_unique_id": "AQAD",
+			"file_size":      len(wantBytes),
+			"file_path":      "documents/bench card.png",
+		},
+	}); err != nil {
+		t.Fatalf("Enqueue(getFile) error = %v", err)
+	}
+	if err := server.EnqueueBytes(http.StatusOK, "image/png", wantBytes); err != nil {
+		t.Fatalf("EnqueueBytes() error = %v", err)
+	}
+
+	bot, err := tgbot.NewBot("123:test-token", tgbot.WithAPIURL(server.URL()), tgbot.WithHTTPClient(server.Client()))
+	if err != nil {
+		t.Fatalf("NewBot() error = %v", err)
+	}
+
+	file, err := bot.GetFile(context.Background(), &tgbot.GetFileParams{FileID: "AgACAgIAAxkBAAI"})
+	if err != nil {
+		t.Fatalf("GetFile() error = %v", err)
+	}
+	stream, err := bot.DownloadFile(context.Background(), file.FilePath)
+	if err != nil {
+		t.Fatalf("DownloadFile() error = %v", err)
+	}
+	gotBytes, err := io.ReadAll(stream)
+	_ = stream.Close()
+	if err != nil {
+		t.Fatalf("ReadAll() error = %v", err)
+	}
+	if !bytes.Equal(gotBytes, wantBytes) {
+		t.Fatalf("downloaded bytes = %q, want %q", gotBytes, wantBytes)
+	}
+
+	requests := server.Requests()
+	if len(requests) != 2 {
+		t.Fatalf("requests = %d, want 2", len(requests))
+	}
+	if requests[0].Method != "getFile" || requests[0].HTTPMethod != http.MethodPost {
+		t.Fatalf("requests[0] = %+v", requests[0])
+	}
+	if requests[1].Method != "file/documents/bench card.png" || requests[1].HTTPMethod != http.MethodGet {
+		t.Fatalf("requests[1] = %+v", requests[1])
+	}
+}

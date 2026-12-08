@@ -17,7 +17,7 @@ Un SDK ligero y fuertemente tipado de Telegram Bot API para Go, sin dependencias
 - Cobertura completa de métodos y tipos de Telegram Bot API
 - Decodificación tipada de unions para campos y resultados polimórficos de Telegram
 - Cero dependencias de runtime de terceros; solo usa la biblioteca estándar
-- Helpers de subida de archivos para `file_id`, URL, ruta local e `io.Reader`
+- Helpers de subida de archivos (`file_id`, URL, ruta local, `io.Reader`) y descarga en streaming con `Bot.DownloadFile`
 - Reintentos opt-in con `retry_after` de Telegram y telemetría segura
 - Long polling asíncrono con despacho de aplicación acotado
 - Grupos de rutas, middleware, prioridades, filtros y control de propagación en `ext`

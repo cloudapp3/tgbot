@@ -2914,6 +2914,7 @@ func WithPollerNonBlockingDispatch() UpdatePollerOption
 func WithPollerParams(GetUpdatesParams) UpdatePollerOption
 func WithPollerRetryDelay(time.Duration) UpdatePollerOption
 func WithRequestObserver(RequestObserver) BotOption
+func WithResponseBodyLimit(int64) BotOption
 func WithRetryPolicy(RetryPolicy) BotOption
 layout APIError struct {StatusCode int; Code int; Message string; RetryAfter int; Parameters *ResponseParameters}
 layout APIResponse struct {OK bool `json:"ok"`; Result encoding/json.RawMessage `json:"result,omitempty"`; ErrorCode int `json:"error_code,omitempty"`; Description string `json:"description,omitempty"`; Parameters *ResponseParameters `json:"parameters,omitempty"`}
@@ -3528,6 +3529,7 @@ method (*Bot) DeleteStickerSet(context.Context, *DeleteStickerSetParams) (bool, 
 method (*Bot) DeleteStory(context.Context, *DeleteStoryParams) (bool, error)
 method (*Bot) DeleteWebhook(context.Context, *DeleteWebhookParams) (bool, error)
 method (*Bot) Do(context.Context, string, any) (encoding/json.RawMessage, error)
+method (*Bot) DownloadFile(context.Context, string) (io.ReadCloser, error)
 method (*Bot) EditChatInviteLink(context.Context, *EditChatInviteLinkParams) (ChatInviteLink, error)
 method (*Bot) EditChatSubscriptionInviteLink(context.Context, *EditChatSubscriptionInviteLinkParams) (ChatInviteLink, error)
 method (*Bot) EditEphemeralMessageCaption(context.Context, *EditEphemeralMessageCaptionParams) (bool, error)
@@ -4396,6 +4398,7 @@ type WebAppInfo struct
 type WebhookInfo struct
 type WriteAccessAllowed struct
 var AllUpdateTypes = []UpdateType{\n\tUpdateTypeMessage,\n\tUpdateTypeEditedMessage,\n\tUpdateTypeChannelPost,\n\tUpdateTypeEditedChannelPost,\n\tUpdateTypeBusinessConnection,\n\tUpdateTypeBusinessMessage,\n\tUpdateTypeEditedBusinessMessage,\n\tUpdateTypeDeletedBusinessMessages,\n\tUpdateTypeGuestMessage,\n\tUpdateTypeMessageReaction,\n\tUpdateTypeMessageReactionCount,\n\tUpdateTypeInlineQuery,\n\tUpdateTypeChosenInlineResult,\n\tUpdateTypeCallbackQuery,\n\tUpdateTypeShippingQuery,\n\tUpdateTypePreCheckoutQuery,\n\tUpdateTypePurchasedPaidMedia,\n\tUpdateTypePoll,\n\tUpdateTypePollAnswer,\n\tUpdateTypeMyChatMember,\n\tUpdateTypeChatMember,\n\tUpdateTypeChatJoinRequest,\n\tUpdateTypeChatBoost,\n\tUpdateTypeRemovedChatBoost,\n\tUpdateTypeManagedBot,\n\tUpdateTypeSubscription,\n\tUpdateTypeStoppedMessageGeneration,\n}
+var ErrResponseTooLarge = errors.New("telegram response body exceeds limit")
 
 pkg github.com/cloudapp3/tgbot/ext
 const AckAfterEnqueue WebhookAckMode = iota [iota=1]
@@ -4544,6 +4547,7 @@ layout Server struct {_ *net/http/httptest.Server; _ string; _ *net/http.Client;
 method (*Server) Client() *net/http.Client
 method (*Server) Close()
 method (*Server) Enqueue(int, Envelope) error
+method (*Server) EnqueueBytes(int, string, []byte) error
 method (*Server) Requests() []Request
 method (*Server) URL() string
 type Envelope struct

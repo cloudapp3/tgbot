@@ -18,7 +18,7 @@ A lightweight, strongly typed Telegram Bot API SDK for Go with zero third-party 
 - Full Telegram Bot API method and type coverage
 - Strongly typed union decoding for polymorphic Telegram fields and results
 - Zero third-party runtime dependencies (standard library only)
-- File upload helpers for `file_id`, URL, local path, and `io.Reader`
+- File upload helpers (`file_id`, URL, local path, `io.Reader`) and streaming `Bot.DownloadFile`
 - Opt-in retries with bounded backoff, Telegram `retry_after`, and safe request telemetry
 - Async long polling with channel subscriptions and bounded application dispatch
 - PTB-style routing groups, middleware, priorities, filters, and propagation control in `ext`
@@ -81,9 +81,12 @@ bot, err := tgbot.NewBot(
 )
 ```
 
-Observer and debug logger events exclude the bot token, request URL, parameters,
-and body. Arbitrary `InputFile.Reader` uploads are never retried; JSON, file ID,
-URL, and local-path requests can be rebuilt for another attempt.
+Returned transport errors, observer events, and debug logs redact the bot token;
+observer and debug events also exclude request URLs, parameters, and bodies.
+JSON responses use `limit + 1` overflow detection (`ErrResponseTooLarge`,
+configurable via `WithResponseBodyLimit`), while `Bot.DownloadFile` streams raw
+file content directly. Arbitrary `InputFile.Reader` uploads are never retried;
+JSON, file ID, URL, local-path, and `DownloadFile` requests can be retried.
 
 ## Webhook Routing (`ext`)
 

@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -550,4 +551,178 @@ func requestTestResponse(statusCode int, body string) *http.Response {
 		Header:     make(http.Header),
 		Body:       io.NopCloser(strings.NewReader(body)),
 	}
+}
+
+func TestReturnedErrorsRedactBotTokenAndPreserveUnwrap(t *testing.T) {
+	const token = "123456789:SUPER_SECRET_BOT_TOKEN"
+
+	assertNoTokenLeak := func(t *testing.T, err error) {
+		t.Helper()
+		if err == nil {
+			t.Fatal("error = nil")
+		}
+		formatted := fmt.Sprintf("%v | %+v", err, err)
+		for _, forbidden := range []string{
+			token,
+			"SUPER_SECRET_BOT_TOKEN",
+			"123456789%3ASUPER_SECRET_BOT_TOKEN",
+			"123456789%3aSUPER_SECRET_BOT_TOKEN",
+		} {
+			if strings.Contains(formatted, forbidden) {
+				t.Fatalf("returned error leaked %q in %q", forbidden, formatted)
+			}
+		}
+	}
+
+	t.Run("real net/http url.Error redacts URL and preserves url.Error unwrap", func(t *testing.T) {
+		bot, err := NewBot(token, WithAPIURL("http://127.0.0.1:1"))
+		if err != nil {
+			t.Fatalf("NewBot() error = %v", err)
+		}
+		_, err = bot.GetMe(context.Background(), &GetMeParams{})
+		assertNoTokenLeak(t, err)
+
+		var urlErr *url.Error
+		if !errors.As(err, &urlErr) {
+			t.Fatalf("Call() error = %v, want *url.Error in unwrap chain", err)
+		}
+		if strings.Contains(urlErr.URL, "SUPER_SECRET_BOT_TOKEN") || !strings.Contains(urlErr.URL, "[REDACTED]") {
+			t.Fatalf("urlErr.URL = %q, want redacted URL", urlErr.URL)
+		}
+	})
+
+	t.Run("wrapped sentinel and multi-error preserve errors.Is while redacting raw and escaped tokens", func(t *testing.T) {
+		sentinelA := errors.New("upstream proxy reset")
+		sentinelB := errors.New("secondary transport fault")
+		bot, err := NewBot(token, WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+				escapedLower := strings.ReplaceAll(request.URL.String(), ":", "%3a")
+				return nil, errors.Join(
+					fmt.Errorf("primary %s: %w", request.URL.String(), sentinelA),
+					fmt.Errorf("escaped %s: %w", escapedLower, sentinelB),
+				)
+			}),
+		}))
+		if err != nil {
+			t.Fatalf("NewBot() error = %v", err)
+		}
+
+		err = bot.Call(context.Background(), "getMe", nil, nil)
+		assertNoTokenLeak(t, err)
+		if !errors.Is(err, sentinelA) || !errors.Is(err, sentinelB) {
+			t.Fatalf("Call() error = %v, want errors.Is for both sentinels", err)
+		}
+	})
+
+	t.Run("non-JSON HTTP gateway body echoing token is redacted in APIError", func(t *testing.T) {
+		bot, err := NewBot(token, WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+				return requestTestResponse(http.StatusBadGateway,
+					fmt.Sprintf("<html>502 Bad Gateway: %s</html>", request.URL.String())), nil
+			}),
+		}))
+		if err != nil {
+			t.Fatalf("NewBot() error = %v", err)
+		}
+
+		err = bot.Call(context.Background(), "sendMessage", map[string]any{"chat_id": 1, "text": "hi"}, nil)
+		assertNoTokenLeak(t, err)
+		var apiErr *APIError
+		if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadGateway {
+			t.Fatalf("Call() error = %v, want 502 *APIError", err)
+		}
+		if !strings.Contains(apiErr.Message, "[REDACTED]") {
+			t.Fatalf("APIError.Message = %q, want [REDACTED]", apiErr.Message)
+		}
+	})
+}
+
+func TestResponseBodyLimitOverflowDetection(t *testing.T) {
+	const exactBody = `{"ok":true,"result":true}`
+	limit := int64(len(exactBody))
+
+	t.Run("exact limit succeeds", func(t *testing.T) {
+		bot, err := NewBot("token",
+			WithResponseBodyLimit(limit),
+			WithHTTPClient(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				return requestTestResponse(http.StatusOK, exactBody), nil
+			})}),
+		)
+		if err != nil {
+			t.Fatalf("NewBot() error = %v", err)
+		}
+		var ok bool
+		if err := bot.Call(context.Background(), "getMe", nil, &ok); err != nil {
+			t.Fatalf("Call() at exact limit error = %v", err)
+		}
+		if !ok {
+			t.Fatal("result = false, want true")
+		}
+	})
+
+	t.Run("limit+1 on 200 OK returns ErrResponseTooLarge without retrying", func(t *testing.T) {
+		var attempts atomic.Int32
+		oversized := `{"ok":true,"result":"` + strings.Repeat("a", int(limit)) + `"}`
+		bot, err := NewBot("token",
+			WithResponseBodyLimit(limit),
+			WithRetryPolicy(ExponentialRetryPolicy{
+				MaxAttempts:  3,
+				InitialDelay: time.Nanosecond,
+				MaxDelay:     time.Nanosecond,
+			}),
+			WithHTTPClient(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				attempts.Add(1)
+				return requestTestResponse(http.StatusOK, oversized), nil
+			})}),
+		)
+		if err != nil {
+			t.Fatalf("NewBot() error = %v", err)
+		}
+
+		err = bot.Call(context.Background(), "getUpdates", nil, nil)
+		if !errors.Is(err, ErrResponseTooLarge) {
+			t.Fatalf("Call() error = %v, want ErrResponseTooLarge", err)
+		}
+		if got := attempts.Load(); got != 1 {
+			t.Fatalf("attempts = %d, want 1 (oversized 200 OK must not retry)", got)
+		}
+	})
+
+	t.Run("oversized HTTP 502 error body preserves APIError status and retries", func(t *testing.T) {
+		var attempts atomic.Int32
+		bot, err := NewBot("token",
+			WithResponseBodyLimit(limit),
+			WithRetryPolicy(ExponentialRetryPolicy{
+				MaxAttempts:  2,
+				InitialDelay: time.Nanosecond,
+				MaxDelay:     time.Nanosecond,
+			}),
+			WithHTTPClient(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				if attempts.Add(1) == 1 {
+					return requestTestResponse(http.StatusBadGateway, strings.Repeat("gateway-error-", 8)), nil
+				}
+				return okTelegramResponse(), nil
+			})}),
+		)
+		if err != nil {
+			t.Fatalf("NewBot() error = %v", err)
+		}
+
+		if err := bot.Call(context.Background(), "getMe", nil, nil); err != nil {
+			t.Fatalf("Call() error = %v, want retry recovery", err)
+		}
+		if got := attempts.Load(); got != 2 {
+			t.Fatalf("attempts = %d, want 2", got)
+		}
+	})
+
+	t.Run("non-positive limit keeps default", func(t *testing.T) {
+		bot, err := NewBot("token", WithResponseBodyLimit(0), WithResponseBodyLimit(-10))
+		if err != nil {
+			t.Fatalf("NewBot() error = %v", err)
+		}
+		if got := bot.effectiveResponseBodyLimit(); got != defaultBotResponseBodySize {
+			t.Fatalf("effectiveResponseBodyLimit() = %d, want %d", got, defaultBotResponseBodySize)
+		}
+	})
 }
