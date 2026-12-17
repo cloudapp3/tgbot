@@ -156,6 +156,7 @@ return `503` in `AckAfterEnqueue` mode. See [`ext/README.md`](./ext/README.md).
 - `examples/commands`
 - `examples/async_updates`
 - `examples/ext_polling`
+- `examples/ai_streaming` — Set `BOT_TOKEN`, run `go run ./examples/ai_streaming` and send `/ask` in a private chat. Stop the simulated answer mid-draft or let it finish to receive a permanent message.
 
 ## Used in Production
 
