@@ -4563,4 +4563,5 @@ func FileFromBytes(string, []byte) github.com/cloudapp3/tgbot.InputFile
 func InlineKeyboard(...[]github.com/cloudapp3/tgbot.InlineKeyboardButton) *github.com/cloudapp3/tgbot.InlineKeyboardMarkup
 func InlineKeyboardRow(...github.com/cloudapp3/tgbot.InlineKeyboardButton) []github.com/cloudapp3/tgbot.InlineKeyboardButton
 func NewMessage(any, string) *github.com/cloudapp3/tgbot.SendMessageParams
+func SplitMessageText(string, int) []string
 func URLButton(string, string) github.com/cloudapp3/tgbot.InlineKeyboardButton
