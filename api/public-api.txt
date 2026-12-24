@@ -4437,6 +4437,8 @@ field PanicError.Stack []byte
 field PanicError.Value any
 func And(...Filter) Filter
 func AnyFilter() Filter
+func CaptionFilter() Filter
+func CaptionRegexFilter(*regexp.Regexp) Filter
 func CommandFilter() Filter
 func DecodeUpdate([]byte) (*Update, error)
 func DecodeUpdateFromReader(io.Reader) (*Update, error)

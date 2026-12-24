@@ -38,6 +38,94 @@ func TestBuiltInFilters(t *testing.T) {
 	}
 }
 
+func TestCaptionFilters(t *testing.T) {
+	pattern := regexp.MustCompile(`^/analyze`)
+	emptyPattern := regexp.MustCompile(`^$`)
+	photoMessage := &tg.Message{Photo: []tg.PhotoSize{{FileID: "photo"}}, Caption: "/analyze image"}
+
+	tests := []struct {
+		name       string
+		ctx        *Context
+		caption    bool
+		regex      bool
+		emptyRegex bool
+		text       bool
+		textRegex  bool
+		command    bool
+	}{
+		{
+			name:    "photo caption",
+			ctx:     &Context{Update: &Update{Message: photoMessage}},
+			caption: true,
+			regex:   true,
+		},
+		{
+			name:    "video caption does not match pattern",
+			ctx:     &Context{Update: &Update{Message: &tg.Message{Video: &tg.Video{}, Caption: "video"}}},
+			caption: true,
+		},
+		{
+			name:    "document caption with leading whitespace",
+			ctx:     &Context{Update: &Update{Message: &tg.Message{Document: &tg.Document{}, Caption: " /analyze file "}}},
+			caption: true,
+		},
+		{
+			name:    "edited message",
+			ctx:     &Context{Update: &Update{EditedMessage: photoMessage}},
+			caption: true,
+			regex:   true,
+		},
+		{
+			name:       "empty caption",
+			ctx:        &Context{Update: &Update{Message: &tg.Message{Photo: []tg.PhotoSize{{FileID: "photo"}}}}},
+			emptyRegex: true,
+		},
+		{
+			name: "whitespace-only caption",
+			ctx:  &Context{Update: &Update{Message: &tg.Message{Caption: " \t\n\u2003"}}},
+		},
+		{
+			name:       "text-only message",
+			ctx:        &Context{Update: &Update{Message: &tg.Message{Text: "/analyze text"}}},
+			emptyRegex: true,
+			text:       true,
+			textRegex:  true,
+			command:    true,
+		},
+		{
+			name: "callback carrying a captioned message",
+			ctx:  &Context{Update: &Update{CallbackQuery: &tg.CallbackQuery{Message: photoMessage}}},
+		},
+		{
+			name: "callback carrying a message without a caption",
+			ctx:  &Context{Update: &Update{CallbackQuery: &tg.CallbackQuery{Message: &tg.Message{Text: "/analyze text"}}}},
+		},
+		{
+			name: "nil message",
+			ctx:  &Context{Update: &Update{}},
+		},
+		{
+			name: "nil update",
+			ctx:  &Context{},
+		},
+		{
+			name: "nil context",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertFilterMatch(t, CaptionFilter(), test.ctx, test.caption)
+			assertFilterMatch(t, CaptionRegexFilter(pattern), test.ctx, test.regex)
+			assertFilterMatch(t, CaptionRegexFilter(emptyPattern), test.ctx, test.emptyRegex)
+			assertFilterMatch(t, CaptionRegexFilter(nil), test.ctx, false)
+			assertFilterMatch(t, TextFilter(), test.ctx, test.text)
+			assertFilterMatch(t, RegexFilter(pattern), test.ctx, test.textRegex)
+			assertFilterMatch(t, CommandFilter(), test.ctx, test.command)
+		})
+	}
+}
+
 func TestBuiltInHandlers(t *testing.T) {
 	messageContext := &Context{Update: &Update{
 		Message: &tg.Message{Text: "/Start@ExampleBot one two"},

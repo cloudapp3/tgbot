@@ -187,5 +187,7 @@ Filters:
 - `TextFilter`
 - `CommandFilter`
 - `RegexFilter`
+- `CaptionFilter` (non-empty caption after trimming whitespace)
+- `CaptionRegexFilter` (regexp against the original caption)
 - `UpdateTypeFilter`
 - `And`, `Or`, and `Not`
