@@ -46,6 +46,18 @@ func TextFilter() Filter {
 	})
 }
 
+// CaptionFilter matches updates whose effective message has a non-empty caption
+// after trimming whitespace. Callback-carried messages do not match.
+func CaptionFilter() Filter {
+	return FilterFunc(func(ctx *Context) bool {
+		if ctx == nil || callbackCarried(ctx) {
+			return false
+		}
+		message := ctx.EffectiveMessage()
+		return message != nil && strings.TrimSpace(message.Caption) != ""
+	})
+}
+
 // CommandFilter matches updates whose effective message contains a command.
 // Updates that only carry a message behind a callback query do not match.
 func CommandFilter() Filter {
@@ -70,6 +82,21 @@ func RegexFilter(pattern *regexp.Regexp) Filter {
 			return false
 		}
 		return pattern.MatchString(message.Text)
+	})
+}
+
+// CaptionRegexFilter matches updates whose effective message caption matches the
+// regexp without trimming it. Callback-carried messages do not match.
+func CaptionRegexFilter(pattern *regexp.Regexp) Filter {
+	return FilterFunc(func(ctx *Context) bool {
+		if pattern == nil || ctx == nil || callbackCarried(ctx) {
+			return false
+		}
+		message := ctx.EffectiveMessage()
+		if message == nil {
+			return false
+		}
+		return pattern.MatchString(message.Caption)
 	})
 }
 
