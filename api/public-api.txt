@@ -4559,8 +4559,10 @@ var ErrClosed = errors.New("fake Telegram API server is closed")
 
 pkg github.com/cloudapp3/tgbot/tgutil
 func CallbackButton(string, string) github.com/cloudapp3/tgbot.InlineKeyboardButton
+func EntityText(string, github.com/cloudapp3/tgbot.MessageEntity) (string, bool)
 func FileFromBytes(string, []byte) github.com/cloudapp3/tgbot.InputFile
 func InlineKeyboard(...[]github.com/cloudapp3/tgbot.InlineKeyboardButton) *github.com/cloudapp3/tgbot.InlineKeyboardMarkup
 func InlineKeyboardRow(...github.com/cloudapp3/tgbot.InlineKeyboardButton) []github.com/cloudapp3/tgbot.InlineKeyboardButton
 func NewMessage(any, string) *github.com/cloudapp3/tgbot.SendMessageParams
 func URLButton(string, string) github.com/cloudapp3/tgbot.InlineKeyboardButton
+func UTF16Len(string) int64
