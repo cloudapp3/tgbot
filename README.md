@@ -146,6 +146,8 @@ return `503` in `AckAfterEnqueue` mode. See [`ext/README.md`](./ext/README.md).
 ## Test Helpers
 
 - `tgutil` provides small message, upload, button, and keyboard constructors.
+- Use `tgutil.EscapeMarkdownV2` or `tgutil.EscapeHTML` on plain text before
+  inserting it into a formatted message, e.g. `"<b>" + tgutil.EscapeHTML(name) + "</b>"`.
 - `tgbottest.NewServer` provides a concurrency-safe fake Telegram API with FIFO
   responses and isolated JSON/multipart request snapshots.
 
